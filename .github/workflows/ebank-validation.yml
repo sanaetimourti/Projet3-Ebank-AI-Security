@@ -1,9 +1,9 @@
 name: E-Bank full validation
 
 on:
-  pull_request:
+  push:
     branches:
-      - main
+      - "work/**"
   workflow_dispatch:
 
 permissions:
