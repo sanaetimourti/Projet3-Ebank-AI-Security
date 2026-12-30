@@ -47,13 +47,12 @@ git pull origin work/ebank-hardening-2026-12-30
 Avant les microservices, démarrer les bases, Kafka et Keycloak :
 
 ```powershell
-$env:KEYCLOAK_ADMIN_USER = "admin"
-$env:KEYCLOAK_ADMIN_PASSWORD = "<mot-de-passe-local-fort>"
-docker compose -f docker-compose.credit.yml up -d
+$env:KEYCLOAK_ADMIN_PASSWORD = "placeholder-local-pour-compose"
+docker compose -f docker-compose.credit.yml up -d credit-db notification-db rag-db kafka
 docker compose -f docker-compose.credit.yml ps
 ```
 
-Le fichier Compose utilise des volumes persistants. Ne pas utiliser de commande supprimant les volumes. Le realm ebank déclare les utilisateurs de démonstration sans stocker leurs mots de passe dans Git ; définir localement leurs mots de passe dans Keycloak Admin Console > Users > Credentials.
+Cette commande ne touche pas à un Keycloak déjà lancé. Si Keycloak n'est pas actif, définir KEYCLOAK_ADMIN_USER et un KEYCLOAK_ADMIN_PASSWORD fort puis démarrer séparément le service keycloak. Ne pas recréer un Keycloak existant sans sauvegarder son realm et ses utilisateurs. Le fichier Compose utilise des volumes persistants pour les bases : ne jamais supprimer ces volumes. Le realm ebank déclare les utilisateurs de démonstration sans stocker leurs mots de passe dans Git ; définir localement leurs mots de passe dans Keycloak Admin Console > Users > Credentials.
 
 Vérifier également Ollama et les modèles locaux :
 
