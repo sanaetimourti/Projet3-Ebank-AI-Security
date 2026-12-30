@@ -117,13 +117,12 @@ Les ports 5433 et 5434 exposent respectivement les bases PostgreSQL de crédit e
 Depuis la racine du dépôt, dans PowerShell :
 
 ```powershell
-$env:KEYCLOAK_ADMIN_USER = "admin"
-$env:KEYCLOAK_ADMIN_PASSWORD = "<mot-de-passe-local-fort>"
-docker compose -f docker-compose.credit.yml up -d
+$env:KEYCLOAK_ADMIN_PASSWORD = "placeholder-local-pour-compose"
+docker compose -f docker-compose.credit.yml up -d credit-db notification-db rag-db kafka
 docker compose -f docker-compose.credit.yml ps
 ```
 
-Le fichier Compose démarre PostgreSQL pour le crédit et les notifications, Kafka et Keycloak. Les microservices applicatifs doivent ensuite être lancés selon leur configuration et leur profil.
+Cette commande démarre les bases PostgreSQL, PGVector et Kafka sans recréer un Keycloak déjà configuré. Si Keycloak n'est pas lancé, définir KEYCLOAK_ADMIN_USER et un KEYCLOAK_ADMIN_PASSWORD fort puis démarrer le service keycloak séparément. Ne pas recréer un Keycloak existant sans sauvegarder ses comptes et son realm.
 
 Consulter les journaux :
 
