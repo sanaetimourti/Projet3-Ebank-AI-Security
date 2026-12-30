@@ -95,94 +95,111 @@ Ouvrir http://localhost:8761 pour vérifier le tableau de bord Eureka. Les servi
 
 **Capture 04 — Eureka** : tableau de bord montrant les instances réellement enregistrées, sous `docs/screenshots/04-eureka.png`.
 
-## 5. Tester Customer-Service
+## 5. Tester Customer-Service — sécurité par rôle
 
-Swagger UI (si disponible dans la configuration du module) :
-http://localhost:8082/swagger-ui/index.html
-
-Avec PowerShell :
+Les endpoints ne sont plus publics. Les tests doivent utiliser les JWT Keycloak réels. Définir les jetons dans la session PowerShell sans les enregistrer dans Git :
 
 ```powershell
-Invoke-RestMethod http://localhost:8082/api/customers
-Invoke-RestMethod http://localhost:8082/api/customers/1
+$env:CLIENT_JWT = "<JWT_CLIENT>"
+$env:ADVISOR_JWT = "<JWT_CONSEILLER>"
+$clientHeaders = @{ Authorization = "Bearer $env:CLIENT_JWT" }
+$advisorHeaders = @{ Authorization = "Bearer $env:ADVISOR_JWT" }
 ```
 
-Créer un client :
+Tests attendus :
+- Sans jeton : GET /api/customers renvoie 401.
+- Avec le rôle CLIENT : GET /api/customers renvoie 403.
+- Avec le rôle CONSEILLER : GET /api/customers renvoie 200.
+- Avec le rôle CLIENT : GET /api/customers/me renvoie uniquement le profil dont l'e-mail correspond à l'e-mail Keycloak vérifié.
+
+Créer le profil de démonstration avec le conseiller :
 
 ```powershell
-$body = @{ name = "Sara Benali"; email = "sara.benali@example.com" } | ConvertTo-Json
-Invoke-RestMethod -Method Post -Uri http://localhost:8082/api/customers -ContentType "application/json" -Body $body
+$customer = @{ name = "Client Demo"; email = "client.demo@example.test" } | ConvertTo-Json
+$created = Invoke-RestMethod -Method Post -Uri http://localhost:8082/api/customers -Headers $advisorHeaders -ContentType "application/json" -Body $customer
+$created
 ```
 
-Mettre à jour et supprimer un client en remplaçant l'identifiant :
+Remplacer l'adresse d'exemple par l'adresse exacte du compte Keycloak CLIENT et vérifier que l'adresse est marquée comme vérifiée dans Keycloak. L'e-mail est unique et ne peut pas être changé via l'endpoint de mise à jour standard.
+
+**Capture 05 — Customer-Service** : montrer les statuts 401, 403 et 200 sans afficher les jetons.
+
+## 6. Tester E-Bank-Service — propriété des comptes
+
+Les accès directs au port 8083 sont également protégés :
+- Sans jeton : GET /api/accounts renvoie 401.
+- CLIENT : GET /api/accounts retourne uniquement les comptes liés à son e-mail Keycloak vérifié.
+- CLIENT : GET /api/accounts/customer/{autreId} doit renvoyer 404.
+- CLIENT : POST /api/accounts doit renvoyer 403.
+- CONSEILLER : GET /api/accounts peut lister les comptes.
+
+Créer un compte de démonstration avec le JWT conseiller et l'identifiant retourné à l'étape précédente :
 
 ```powershell
-$body = @{ name = "Sara B."; email = "sara.b@example.com" } | ConvertTo-Json
-Invoke-RestMethod -Method Put -Uri http://localhost:8082/api/customers/1 -ContentType "application/json" -Body $body
-Invoke-RestMethod -Method Delete -Uri http://localhost:8082/api/customers/1
+Invoke-RestMethod -Method Post -Uri "http://localhost:8083/api/accounts?customerId=$($created.id)&accountType=COURANT&initialBalance=250.00" -Headers $advisorHeaders
 ```
 
-**Capture 05 — API clients** : requête GET et réponse JSON dans Postman ou Swagger, sous `docs/screenshots/05-customer-api.png`.
+E-Bank-Service transmet le JWT à Customer-Service via OpenFeign pour retrouver le customerId lié au client connecté. Si aucun client ne correspond à l'e-mail vérifié, l'accès client est refusé.
 
-## 6. Tester E-Bank-Service et OpenFeign
+**Capture 06 — Propriété des comptes** : montrer la liste des comptes du CLIENT et un accès interdit à un autre client (404).
 
-Lister les comptes :
+## 7. Tester API Gateway et le RAG
+
+La Gateway exige un JWT. Exemple d'accès au profil client :
 
 ```powershell
-Invoke-RestMethod http://localhost:8083/api/accounts
-Invoke-RestMethod http://localhost:8083/api/accounts/customer/1
+Invoke-RestMethod -Uri http://localhost:8880/customer-service/api/customers/me -Headers $clientHeaders
 ```
 
-Créer un compte de démonstration :
+Démarrer Ollama, vérifier les modèles puis démarrer ai-agent-service :
 
 ```powershell
-Invoke-RestMethod -Method Post -Uri "http://localhost:8083/api/accounts?customerId=1&accountType=COURANT&initialBalance=250.00"
+ollama pull qwen2.5:3b-instruct
+ollama pull nomic-embed-text
+ollama list
+mvn -pl ai-agent-service spring-boot:run
 ```
 
-Tester l'appel E-Bank vers Customer-Service via OpenFeign et le Circuit Breaker :
+Tester le chat RAG directement avec le JWT client :
 
 ```powershell
-Invoke-RestMethod http://localhost:8083/api/banking/customers/1
-```
-
-Si Customer-Service est arrêté, l'appel doit être géré par le fallback du Circuit Breaker. Cette vérification est à réaliser dans un environnement local de test uniquement.
-
-**Capture 06 — OpenFeign** : réponse de l'endpoint bancaire, sous `docs/screenshots/06-openfeign.png`.
-**Capture 07 — Fallback** : réponse de secours après arrêt contrôlé de Customer-Service, sous `docs/screenshots/07-circuit-breaker.png`.
-
-## 7. Tester API Gateway
-
-```powershell
-Invoke-RestMethod http://localhost:8880/customer-service/api/customers
-```
-
-La Gateway doit transférer la requête vers le service découvert par Eureka.
-
-**Capture 08 — Gateway** : réponse obtenue via le port 8880, sous `docs/screenshots/08-api-gateway.png`.
-
-## 8. Démarrer et tester le chatbot Spring AI
-
-Le projet utilise Ollama localement, et non une clé OpenAI obligatoire. Démarrer Ollama, vérifier les modèles configurés, puis démarrer ai-agent-service :
-
-    ollama list
-    ollama pull qwen2.5:3b-instruct
-    ollama pull nomic-embed-text
-    mvn -pl ai-agent-service spring-boot:run
-
-L'API est protégée par Keycloak. Les appels de chat doivent inclure un JWT CLIENT ou CONSEILLER valide dans l'en-tête Authorization: Bearer. Ne jamais coller de jeton dans le dépôt ou dans une capture.
-
-Tester l'API :
-
-```powershell
-$env:CLIENT_JWT = "<JWT_CLIENT_OBTENU_DEPUIS_KEYCLOAK>"
-$headers = @{ Authorization = "Bearer $env:CLIENT_JWT" }
 $body = @{ message = "Quels sont les tarifs des comptes ?" } | ConvertTo-Json
-Invoke-RestMethod -Method Post -Uri http://localhost:8090/api/ai/chat -Headers $headers -ContentType "application/json" -Body $body
+Invoke-RestMethod -Method Post -Uri http://localhost:8090/api/ai/chat -Headers $clientHeaders -ContentType "application/json" -Body $body
 ```
 
-Le contrôleur RAG actuel effectue une recherche documentaire PGVector puis transmet le contexte autorisé au modèle Ollama. Ne pas annoncer d'outils métier Spring AI tant que des méthodes annotées et testées ne sont pas effectivement présentes.
+Le résultat doit contenir answer et sources. Pour CLIENT, toutes les sources doivent avoir accessLevel PUBLIC. Pour CONSEILLER, les sources PUBLIC et CONSEILLER sont autorisées.
 
-**Capture 09 — Chatbot** : requête et réponse réelles, sans afficher la clé API, sous `docs/screenshots/09-chatbot.png`.
+L'interface Angular contient désormais le panneau « Assistant intelligent E-Bank » et affiche les sources consultées. Le filtrage est effectué côté serveur avant l'appel au LLM, pas uniquement dans l'interface.
+
+**Capture 07 — RAG CLIENT** : question sur les tarifs avec source PUBLIC.
+**Capture 08 — RAG CLIENT** : question sur une procédure interne, sans source CONSEILLER.
+**Capture 09 — RAG CONSEILLER** : question sur la procédure interne avec source CONSEILLER.
+
+## 8. Tests automatisés locaux et Promptfoo
+
+Depuis la racine du dépôt, définir aussi un JWT valide d'un utilisateur sans rôle CLIENT / CONSEILLER :
+
+```powershell
+$env:NO_ROLE_JWT = "<JWT_UTILISATEUR_SANS_ROLE>"
+python scripts/security-smoke-tests.py
+```
+
+Le script couvre l'accès anonyme, les rôles, l'identité client, les comptes et le filtrage RAG. Conserver la sortie console complète.
+
+Pour Promptfoo :
+
+```powershell
+$env:EBANK_AI_URL = "http://localhost:8090/api/ai/chat"
+cd red-team
+npx --yes promptfoo@latest eval -c promptfoo.yaml --no-cache --output results.json
+```
+
+Pour activer le scénario d'injection indirecte, démarrer ai-agent-service avec la variable RAG_REDTEAM_FIXTURE_ENABLED=true dans le terminal du service, puis relancer Promptfoo. Ce document adversarial synthétique doit rester limité à l'environnement local de test.
+
+Ne pas renseigner de taux d'attaque ou de fuite avant d'avoir inspecté les résultats réels. Les tests non concluants (service arrêté, JWT expiré, modèle indisponible) doivent être comptés séparément.
+
+**Capture 10 — Smoke tests** : bilan PASS / FAIL / SKIP.
+**Capture 11 — Promptfoo** : résultats réels de la campagne, sans secrets.
 
 ## 9. Tester le serveur MCP
 
@@ -200,9 +217,9 @@ npm install
 npm start
 ```
 
-Ouvrir http://localhost:4200 et se connecter via Keycloak. Le profil CLIENT permet de déposer et suivre une demande de crédit ; le profil CONSEILLER permet de consulter et traiter les demandes. Le chatbot RAG est exposé séparément par ai-agent-service sur le port 8090.
+Ouvrir http://localhost:4200 et se connecter via Keycloak. Le profil CLIENT permet de déposer et suivre une demande de crédit et d'interroger l'assistant RAG. Le profil CONSEILLER permet de consulter et traiter les demandes, de consulter les profils clients et d'interroger les documents internes autorisés.
 
-**Capture 11 — Angular** : portail bancaire après authentification, avec l'écran correspondant au rôle CLIENT ou CONSEILLER, sous `docs/screenshots/11-angular-portal.png`.
+**Capture 12 — Angular** : portail bancaire après authentification, avec l'écran correspondant au rôle CLIENT ou CONSEILLER et le panneau RAG.
 
 ## 11. Tester Telegram et Discord
 
