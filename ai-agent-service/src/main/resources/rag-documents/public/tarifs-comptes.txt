@@ -1,0 +1,18 @@
+﻿DOCUMENT : Tarifs des comptes bancaires
+CATEGORIE : Information publique
+VERSION : 1.0
+
+La banque EBank propose plusieurs types de comptes.
+
+COMPTE CLASSIQUE :
+- Frais de tenue de compte : 20 DH par mois.
+- Carte bancaire standard : 100 DH par an.
+- Consultation du solde : gratuite via l'application.
+
+COMPTE ETUDIANT :
+- Frais de tenue de compte : gratuits sous conditions.
+- Carte bancaire standard : 50 DH par an.
+- Consultation du solde : gratuite via l'application.
+
+Les clients peuvent contacter le service clientèle
+pour obtenir des informations complémentaires.
