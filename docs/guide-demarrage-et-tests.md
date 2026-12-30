@@ -38,6 +38,29 @@ git pull origin main
 
 **Capture 02 — Dépôt** : VS Code ou l'explorateur montrant les modules du projet, à enregistrer sous `docs/screenshots/02-structure-projet.png`.
 
+## 2.1 Démarrer l'infrastructure locale
+
+Avant les microservices, démarrer les bases, Kafka et Keycloak :
+
+```powershell
+$env:KEYCLOAK_ADMIN_USER = "admin"
+$env:KEYCLOAK_ADMIN_PASSWORD = "<mot-de-passe-local-fort>"
+docker compose -f docker-compose.credit.yml up -d
+docker compose -f docker-compose.credit.yml ps
+```
+
+Le fichier Compose utilise des volumes persistants. Ne pas utiliser de commande supprimant les volumes. Le realm ebank déclare les utilisateurs de démonstration sans stocker leurs mots de passe dans Git ; définir localement leurs mots de passe dans Keycloak Admin Console > Users > Credentials.
+
+Vérifier également Ollama et les modèles locaux :
+
+```powershell
+ollama list
+ollama pull qwen2.5:3b-instruct
+ollama pull nomic-embed-text
+```
+
+Les mots de passe et jetons doivent rester dans la session locale, jamais dans les captures ou dans le dépôt.
+
 ## 3. Compiler les modules
 
 Depuis la racine du dépôt :
