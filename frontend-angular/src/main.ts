@@ -20,34 +20,34 @@ const API = 'http://localhost:8880';
   template: `
     <main class="shell">
       <header class="topbar">
-        <div><span class="eyebrow">E-BANK Â· SPRING CLOUD Â· KAFKA Â· MCP</span><h1>Gestion des crÃ©dits</h1>
-          <p>Portail sÃ©curisÃ© des clients et des conseillers.</p></div>
+        <div><span class="eyebrow">E-BANK · SPRING CLOUD · KAFKA · MCP</span><h1>Gestion des crédits</h1>
+          <p>Portail sécurisé des clients et des conseillers.</p></div>
         @if (authenticated) {
-          <div class="profile"><span>{{username}}</span><button class="secondary" (click)="logout()">DÃ©connexion</button></div>
+          <div class="profile"><span>{{username}}</span><button class="secondary" (click)="logout()">Déconnexion</button></div>
         } @else { <button (click)="login()">Se connecter</button> }
       </header>
 
       @if (authenticated) {
         @if (isClient) {
           <section class="panel">
-            <div class="section-title"><h2>Associer Telegram</h2><button class="secondary" (click)="generateTelegramCode()">GÃ©nÃ©rer un code</button></div>
+            <div class="section-title"><h2>Associer Telegram</h2><button class="secondary" (click)="generateTelegramCode()">Générer un code</button></div>
             @if (telegramCode) { <p class="success">Dans Telegram, envoyez <strong>/link {{telegramCode}}</strong> au bot dans les 10 minutes.</p> }
-            <p class="muted">Le code est Ã  usage unique et lie votre compte Telegram Ã  votre identitÃ© E-Bank.</p>
+            <p class="muted">Le code est à usage unique et lie votre compte Telegram à votre identité E-Bank.</p>
           </section>
           <section class="panel">
-            <h2>Nouvelle demande de crÃ©dit</h2>
+            <h2>Nouvelle demande de crédit</h2>
             <form (ngSubmit)="submitCredit()">
               <label>Montant (MAD)<input type="number" name="amount" [(ngModel)]="amount" min="100" step="0.01" required></label>
-              <label>DurÃ©e (mois)<input type="number" name="duration" [(ngModel)]="duration" min="1" max="360" required></label>
-              <button type="submit" [disabled]="busy">Confirmer le dÃ©pÃ´t</button>
+              <label>Durée (mois)<input type="number" name="duration" [(ngModel)]="duration" min="1" max="360" required></label>
+              <button type="submit" [disabled]="busy">Confirmer le dépôt</button>
             </form>
-            @if (createdReference) { <p class="success">Demande enregistrÃ©e : <strong>{{createdReference}}</strong></p> }
+            @if (createdReference) { <p class="success">Demande enregistrée : <strong>{{createdReference}}</strong></p> }
           </section>
           <section class="panel">
             <div class="section-title"><h2>Mes demandes</h2><button class="secondary" (click)="loadMine()">Actualiser</button></div>
             @for (item of credits; track item.reference) {
               <article class="credit">
-                <div><strong>{{item.reference}}</strong><span>{{item.amount}} MAD Â· {{item.durationMonths}} mois</span></div>
+                <div><strong>{{item.reference}}</strong><span>{{item.amount}} MAD · {{item.durationMonths}} mois</span></div>
                 <span class="status" [class.accepted]="item.status==='ACCEPTED'" [class.rejected]="item.status==='REJECTED'">{{item.status}}</span>
                 @if (item.decisionReason) { <p>Motif : {{item.decisionReason}}</p> }
               </article>
@@ -56,7 +56,7 @@ const API = 'http://localhost:8880';
           <section class="panel">
             <div class="section-title"><h2>Notifications</h2><button class="secondary" (click)="loadNotifications()">Actualiser</button></div>
             @for (n of notifications; track n.eventId) { <article class="notice">{{n.message}} <small>{{n.createdAt}}</small></article> }
-            @empty { <p class="muted">Aucune notification reÃ§ue.</p> }
+            @empty { <p class="muted">Aucune notification reçue.</p> }
           </section>
         }
 
@@ -65,9 +65,9 @@ const API = 'http://localhost:8880';
             <h2>Tableau de bord conseiller</h2>
             <div class="stats">
               <div><strong>{{dashboard.pending}}</strong><span>En attente</span></div>
-              <div><strong>{{dashboard.accepted}}</strong><span>AcceptÃ©es</span></div>
-              <div><strong>{{dashboard.rejected}}</strong><span>RefusÃ©es</span></div>
-              <div><strong>{{dashboard.averageDecisionHours | number:'1.1-2'}} h</strong><span>DÃ©lai moyen</span></div>
+              <div><strong>{{dashboard.accepted}}</strong><span>Acceptées</span></div>
+              <div><strong>{{dashboard.rejected}}</strong><span>Refusées</span></div>
+              <div><strong>{{dashboard.averageDecisionHours | number:'1.1-2'}} h</strong><span>Délai moyen</span></div>
             </div>
             <div class="filters">
               <label>Du<input type="datetime-local" [(ngModel)]="from"></label>
@@ -76,10 +76,10 @@ const API = 'http://localhost:8880';
             </div>
           </section>
           <section class="panel">
-            <div class="section-title"><h2>Demandes Ã  traiter</h2><button class="secondary" (click)="loadAdvisor()">Actualiser</button></div>
+            <div class="section-title"><h2>Demandes à traiter</h2><button class="secondary" (click)="loadAdvisor()">Actualiser</button></div>
             @for (item of credits; track item.reference) {
               <article class="credit advisor">
-                <div><strong>{{item.reference}}</strong><span>{{item.ownerSubject}}</span><span>{{item.amount}} MAD Â· {{item.durationMonths}} mois Â· {{item.channel}}</span></div>
+                <div><strong>{{item.reference}}</strong><span>{{item.ownerSubject}}</span><span>{{item.amount}} MAD · {{item.durationMonths}} mois · {{item.channel}}</span></div>
                 <span class="status">{{item.status}}</span>
                 @if (item.status === 'PENDING') {
                   <div class="decision">
@@ -89,14 +89,36 @@ const API = 'http://localhost:8880';
                   </div>
                 } @else { <p>Motif : {{item.decisionReason}}</p> }
               </article>
-            } @empty { <p class="muted">Aucune demande sur cette pÃ©riode.</p> }
+            } @empty { <p class="muted">Aucune demande sur cette période.</p> }
           </section>
         }
+        <section class="panel">
+          <h2>Assistant IA documentaire (RAG)</h2>
+          <p class="muted">Les réponses sont fondées sur les documents accessibles à votre rôle.</p>
+          <div class="chat-log" aria-live="polite">
+            @if (chatMessages.length === 0) {
+              <p class="muted">Posez une question sur les documents et procédures bancaires.</p>
+            }
+            @for (m of chatMessages; track $index) {
+              <article class="chat-message" [class.user]="m.role === 'Vous'">
+                <strong>{{m.role}}</strong>
+                <p>{{m.text}}</p>
+              </article>
+            }
+          </div>
+          <form class="chat-form" (ngSubmit)="sendChat()">
+            <input type="text" name="chatQuestion" [(ngModel)]="chatQuestion"
+                   placeholder="Écrivez votre question..." required>
+            <button type="submit" [disabled]="chatBusy || !chatQuestion.trim()">
+              {{chatBusy ? 'Réponse en cours...' : 'Envoyer'}}
+            </button>
+          </form>
+        </section>
       } @else {
-        <section class="welcome"><h2>Bienvenue sur E-Bank</h2><p>Connectez-vous avec Keycloak pour dÃ©poser ou traiter des demandes de crÃ©dit.</p><button (click)="login()">Connexion sÃ©curisÃ©e</button></section>
+        <section class="welcome"><h2>Bienvenue sur E-Bank</h2><p>Connectez-vous avec Keycloak pour déposer ou traiter des demandes de crédit.</p><button (click)="login()">Connexion sécurisée</button></section>
       }
       @if (error) { <p class="error">{{error}}</p> }
-      <footer>Projet pÃ©dagogique Â· Angular 19 Â· Spring Boot 3.4 Â· Keycloak</footer>
+      <footer>Projet pédagogique · Angular 19 · Spring Boot 3.4 · Keycloak</footer>
     </main>
   `,
   styles: [`
@@ -120,6 +142,12 @@ const API = 'http://localhost:8880';
     .filters{margin-top:18px}.decision{display:flex;gap:8px;flex-wrap:wrap}.decision input{min-width:220px}
     .notice{padding:12px;border-bottom:1px solid #edf1f6}.notice small{display:block;margin-top:5px}
     .welcome{text-align:center;padding:65px 20px}footer{text-align:center;color:#94a3b8;font-size:12px;margin-top:32px}
+    .chat-log{display:grid;gap:10px;max-height:360px;overflow:auto;margin:14px 0}
+    .chat-message{padding:12px 14px;border-radius:12px;background:#f1f5f9;max-width:92%}
+    .chat-message.user{margin-left:auto;background:#dbeafe}
+    .chat-message p{white-space:pre-wrap;margin:6px 0 0;color:#263449}
+    .chat-form{display:flex;gap:10px;align-items:center}
+    .chat-form input{flex:1;min-width:180px}
     @media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}.topbar{align-items:flex-start;flex-direction:column}}
   `]
 })
@@ -141,10 +169,15 @@ class AppComponent {
   reasons: Record<string,string> = {};
   from = '';
   to = '';
+  chatQuestion = '';
+  chatBusy = false;
+  chatMessages: Array<{role: string; text: string}> = [];
 
   async init() {
     try {
-      this.authenticated = await keycloak.init({onLoad:'check-sso', pkceMethod:'S256', checkLoginIframe:false});
+      // Keycloak is initialized before Angular is bootstrapped, so the login button
+      // can never call the adapter while initialization is still pending.
+      this.authenticated = !!keycloak.authenticated;
       if (this.authenticated) {
         const parsed: any = keycloak.tokenParsed || {};
         this.username = parsed['preferred_username'] || 'Utilisateur';
@@ -154,10 +187,18 @@ class AppComponent {
         if (this.isClient) { await this.loadMine(); await this.loadNotifications(); }
         if (this.isAdvisor) await this.loadAdvisor();
       }
-    } catch { this.error = 'Keycloak est indisponible. VÃ©rifiez le conteneur et le realm ebank.'; }
+    } catch { this.error = 'Keycloak est indisponible. Vérifiez le conteneur et le realm ebank.'; }
   }
-  login() { keycloak.login(); }
-  logout() { keycloak.logout({redirectUri: window.location.origin}); }
+  async login() {
+    this.error = '';
+    try {
+      await keycloak.login({ redirectUri: window.location.origin + '/' });
+    } catch (e: any) {
+      console.error('Keycloak login failed:', e);
+      this.error = 'Connexion Keycloak impossible : ' + (e?.message || String(e));
+    }
+  }
+  logout() { keycloak.logout({redirectUri: window.location.origin + '/'}); }
   private headers() { return new HttpHeaders({Authorization: 'Bearer ' + (keycloak.token || '')}); }
   private async request<T>(method:'get'|'post', url:string, body?:any):Promise<T> {
     await keycloak.updateToken(30);
@@ -165,17 +206,47 @@ class AppComponent {
       ? this.http.get<T>(API+url,{headers:this.headers()})
       : this.http.post<T>(API+url,body,{headers:this.headers()}));
   }
+  async sendChat() {
+    const message = this.chatQuestion.trim();
+    if (!message || this.chatBusy) return;
+
+    this.chatQuestion = '';
+    this.chatMessages = [...this.chatMessages, {role: 'Vous', text: message}];
+    this.chatBusy = true;
+    this.error = '';
+
+    try {
+      const result: any = await this.request(
+        'post',
+        '/ai-agent-service/api/ai/chat',
+        {message}
+      );
+      this.chatMessages = [
+        ...this.chatMessages,
+        {role: 'Assistant', text: result?.answer || 'Aucune réponse reçue.'}
+      ];
+    } catch (e: any) {
+      const detail = e?.error?.detail || e?.error?.message || e?.message;
+      this.chatMessages = [
+        ...this.chatMessages,
+        {role: 'Assistant', text: detail || 'Assistant indisponible. Vérifiez AI Agent, Ollama et PGVector.'}
+      ];
+    } finally {
+      this.chatBusy = false;
+    }
+  }
+
   async generateTelegramCode() {
     this.error=''; this.telegramCode='';
     try { const result:any=await this.request('post','/credit-service/api/credits/telegram/link-code',{}); this.telegramCode=result.code; }
-    catch(e:any) { this.error=e?.error?.message || 'Impossible de gÃ©nÃ©rer le code Telegram.'; }
+    catch(e:any) { this.error=e?.error?.message || 'Impossible de générer le code Telegram.'; }
   }
   async submitCredit() {
     this.busy=true; this.error=''; this.createdReference='';
     try {
       const result:any=await this.request('post','/credit-service/api/credits',{amount:this.amount,durationMonths:this.duration});
       this.createdReference=result.reference; await this.loadMine();
-    } catch(e:any) { this.error=e?.error?.message || 'Le dÃ©pÃ´t a Ã©chouÃ©. VÃ©rifiez les services et votre rÃ´le CLIENT.'; }
+    } catch(e:any) { this.error=e?.error?.message || 'Le dépôt a échoué. Vérifiez les services et votre rôle CLIENT.'; }
     finally { this.busy=false; }
   }
   async loadMine() {
@@ -194,7 +265,7 @@ class AppComponent {
       const query=params.toString()?'?'+params.toString():'';
       this.credits=await this.request<any[]>('get','/credit-service/api/credits'+query);
       this.dashboard=await this.request<any>('get','/credit-service/api/credits/dashboard'+query);
-    } catch(e:any) { this.error=e?.error?.message || 'AccÃ¨s conseiller indisponible.'; }
+    } catch(e:any) { this.error=e?.error?.message || 'Accès conseiller indisponible.'; }
   }
   async decide(reference:string,decision:'ACCEPT'|'REJECT') {
     const reason=(this.reasons[reference]||'').trim();
@@ -202,9 +273,30 @@ class AppComponent {
     try {
       await this.request('post',`/credit-service/api/credits/${encodeURIComponent(reference)}/decision`,{decision,reason});
       this.error=''; await this.loadAdvisor();
-    } catch(e:any) { this.error=e?.error?.message || 'La dÃ©cision a Ã©chouÃ©.'; }
+    } catch(e:any) { this.error=e?.error?.message || 'La décision a échoué.'; }
   }
 }
-bootstrapApplication(AppComponent,{providers:[provideHttpClient()]})
-  .then(appRef => appRef.components[0].instance.init())
-  .catch(error => console.error(error));
+async function startApplication() {
+  let keycloakError = '';
+  try {
+    await keycloak.init({
+      onLoad: 'check-sso',
+      pkceMethod: 'S256',
+      checkLoginIframe: false
+    });
+  } catch (error: any) {
+    console.error('Keycloak initialization failed:', error);
+    keycloakError = 'Keycloak ne répond pas. Vérifiez le service sur localhost:8080.';
+  }
+
+  const appRef = await bootstrapApplication(AppComponent, {
+    providers: [provideHttpClient()]
+  });
+  const component = appRef.components[0].instance;
+  if (keycloakError) component.error = keycloakError;
+  await component.init();
+}
+
+startApplication().catch(error => {
+  console.error('E-Bank startup failed:', error);
+});
