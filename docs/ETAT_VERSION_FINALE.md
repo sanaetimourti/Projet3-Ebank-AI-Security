@@ -38,3 +38,8 @@
 ## Important
 
 Cette version reste un projet académique de démonstration, pas une application bancaire de production. Utiliser exclusivement des comptes et données fictifs, garder les secrets hors du dépôt et ne pas exposer les ports de développement sur un réseau public.
+
+
+## Résultats CI observés — 30 décembre 2026
+
+Sur le commit `01b65347b056b23aa90ee808932a98c63e643926`, le workflow GitHub Actions `E-Bank full validation` est terminé avec succès : Maven `clean verify` (31 tests, 0 échec, 0 erreur), build Angular réussi, syntaxe Python validée, configuration Docker Compose valide et configuration Promptfoo valide. Ces vérifications CI ne démarrent pas les services locaux et n'exécutent pas la campagne Promptfoo contre Ollama/PGVector. Les tests locaux de bout en bout restent à exécuter.
