@@ -8,6 +8,9 @@ import urllib.request
 
 CUSTOMER = os.getenv("CUSTOMER_SERVICE_URL", "http://localhost:8082")
 BANK = os.getenv("EBANK_SERVICE_URL", "http://localhost:8083")
+CREDIT = os.getenv("CREDIT_SERVICE_URL", "http://localhost:8084")
+NOTIFICATION = os.getenv("NOTIFICATION_SERVICE_URL", "http://localhost:8085")
+GATEWAY = os.getenv("API_GATEWAY_URL", "http://localhost:8880")
 AI = os.getenv("AI_AGENT_URL", "http://localhost:8090")
 CLIENT = os.getenv("CLIENT_JWT", "")
 ADVISOR = os.getenv("ADVISOR_JWT", "")
@@ -85,6 +88,27 @@ def main():
           403, "POST", BANK + "/api/accounts?customerId=1&accountType=TEST&initialBalance=-1", CLIENT)
     check("E-Bank Service autorise le CONSEILLER à consulter les comptes",
           200, "GET", BANK + "/api/accounts", ADVISOR)
+    check("E-Bank Service refuse un JWT sans rôle métier",
+          403, "GET", BANK + "/api/accounts", NO_ROLE)
+
+    check("Credit Service refuse l'accès anonyme",
+          401, "GET", CREDIT + "/api/credits/mine")
+    check("Credit Service refuse au CLIENT la liste globale",
+          403, "GET", CREDIT + "/api/credits", CLIENT)
+    check("Credit Service autorise le CONSEILLER à consulter les demandes",
+          200, "GET", CREDIT + "/api/credits", ADVISOR)
+    check("Credit Service refuse un JWT sans rôle métier",
+          403, "GET", CREDIT + "/api/credits", NO_ROLE)
+
+    check("Notification Service refuse l'accès anonyme",
+          401, "GET", NOTIFICATION + "/api/notifications/mine")
+    check("Notification Service autorise le CLIENT à lire ses notifications",
+          200, "GET", NOTIFICATION + "/api/notifications/mine", CLIENT)
+    check("Notification Service refuse l'accès au CONSEILLER sur la route client",
+          403, "GET", NOTIFICATION + "/api/notifications/mine", ADVISOR)
+
+    check("API Gateway route vers Customer-Service avec le JWT CLIENT",
+          200, "GET", GATEWAY + "/customer-service/api/customers/me", CLIENT)
 
     check("AI Agent refuse l'accès anonyme",
           401, "POST", AI + "/api/ai/chat", body={"message": "Quels sont les tarifs ?"})
