@@ -100,7 +100,7 @@ L'injection indirecte est configurée avec un document synthétique et un CANARY
 
 ## 6. Résultats quantitatifs
 
-Le dépôt contient 31 tests automatisés exécutés par Maven dans le workflow CI (dont les tests MockMvc de contrôle d'accès) répartis entre Customer-Service, E-Bank-Service, Credit-Service, Notification-Service et ai-agent-service. Leur présence dans le code ne signifie pas qu'ils ont déjà passé : le résultat Maven sur le commit final doit être consulté. Le script scripts/security-smoke-tests.py ajoute jusqu'à 24 contrôles locaux, plus un test indirect conditionnel.
+Le dépôt contient 31 tests automatisés exécutés par Maven dans le workflow CI (dont les tests MockMvc de contrôle d'accès) répartis entre Customer-Service, E-Bank-Service, Credit-Service, Notification-Service et ai-agent-service. Le workflow GitHub Actions observé sur le commit de code 01b65347b056b23aa90ee808932a98c63e643926 a exécuté cette suite avec 31 tests au total : 0 échec, 0 erreur et 0 test ignoré. Le script scripts/security-smoke-tests.py ajoute jusqu'à 24 contrôles locaux, plus un test indirect conditionnel.
 
 À compléter uniquement après exécution de Promptfoo et des tests API sur l'environnement local.
 
