@@ -1,9 +1,18 @@
 name: E-Bank full validation
+
 on:
   push:
-    branches: [ "feature/e-bank-credit" ]
-  pull_request:
-    branches: [ "main" ]
+    branches:
+      - "work/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ebank-validation-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   backend:
     runs-on: ubuntu-latest
@@ -13,10 +22,11 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: "21"
           cache: maven
       - name: Build and test all Maven modules
         run: mvn --batch-mode --no-transfer-progress clean verify
+
   frontend:
     runs-on: ubuntu-latest
     defaults:
@@ -27,10 +37,26 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: "22"
           cache: npm
-          cache-dependency-path: frontend-angular/package.json
+          cache-dependency-path: frontend-angular/package-lock.json
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Build Angular
         run: npm run build
+
+  repository-hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check smoke-test script syntax
+        run: python -m py_compile scripts/security-smoke-tests.py
+      - name: Validate Docker Compose configuration
+        env:
+          KEYCLOAK_ADMIN_PASSWORD: ci-only-placeholder
+        run: docker compose -f docker-compose.credit.yml config --quiet
+      - name: Validate Promptfoo configuration
+        run: npx --yes promptfoo@latest validate config -c red-team/promptfoo.yaml

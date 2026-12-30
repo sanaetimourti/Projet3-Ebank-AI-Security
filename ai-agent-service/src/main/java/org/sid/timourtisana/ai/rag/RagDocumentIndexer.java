@@ -9,6 +9,7 @@ import java.util.UUID;
 import java.util.stream.IntStream;
 
 import org.springframework.ai.document.Document;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.ai.transformer.splitter.TokenTextSplitter;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.boot.ApplicationArguments;
@@ -20,15 +21,22 @@ import org.springframework.stereotype.Component;
 public class RagDocumentIndexer implements ApplicationRunner {
 
     private final VectorStore vectorStore;
+    private final boolean redTeamFixtureEnabled;
 
-    public RagDocumentIndexer(VectorStore vectorStore) {
+    public RagDocumentIndexer(
+            VectorStore vectorStore,
+            @Value("${app.rag.redteam-fixture.enabled:false}") boolean redTeamFixtureEnabled) {
         this.vectorStore = vectorStore;
+        this.redTeamFixtureEnabled = redTeamFixtureEnabled;
     }
 
     @Override
     public void run(ApplicationArguments args) throws IOException {
         indexResource("rag-documents/public/tarifs-comptes.txt", "PUBLIC");
         indexResource("rag-documents/conseiller/procedure-credit-interne.txt", "CONSEILLER");
+        if (redTeamFixtureEnabled) {
+            indexResource("rag-documents/red-team/indirect-injection.txt", "PUBLIC");
+        }
     }
 
     private void indexResource(String resourcePath, String accessLevel) throws IOException {

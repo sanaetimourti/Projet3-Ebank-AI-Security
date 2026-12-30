@@ -15,6 +15,8 @@ Plateforme bancaire pédagogique construite avec **Spring Boot, Spring Cloud, Sp
 - [API principales](#api-principales)
 - [Assistant IA et MCP](#assistant-ia-et-mcp)
 - [Validation](#validation)
+- [Modèle de menace](docs/MODELE-DE-MENACE.md)
+- [Plan de démonstration](docs/PLAN-DE-DEMONSTRATION.md)
 - [Captures du rapport](#captures-du-rapport)
 
 ## Fonctionnalités
@@ -89,14 +91,16 @@ Les ports 5433 et 5434 exposent respectivement les bases PostgreSQL de crédit e
 
 ## Sécurité et événements
 
-- Authentification OAuth2 / OpenID Connect avec Keycloak et validation des JWT côté services.
-- Rôles applicatifs `CLIENT` et `CONSEILLER`, contrôlés côté serveur.
-- Les routes « mine » limitent les demandes et notifications à l'identité du client authentifié.
-- Une décision conseiller exige un motif.
-- Le dépôt Telegram via MCP est soumis à une confirmation explicite.
-- Le consommateur de notification vérifie l'identifiant de l'événement et la base possède une contrainte d'unicité pour limiter les doublons.
+- Customer-Service et E-Bank-Service valident les JWT Keycloak même lorsqu'ils sont appelés directement, sans passer par la Gateway.
+- Les rôles `CLIENT` et `CONSEILLER` sont convertis en autorités Spring et contrôlés côté serveur.
+- Le profil CLIENT est résolu par l'e-mail Keycloak vérifié ; l'e-mail est unique et sert de lien d'identité.
+- E-Bank-Service transmet le JWT via OpenFeign et limite les lectures de comptes au customerId du client connecté. La création et la suppression de comptes sont réservées au CONSEILLER.
+- Le RAG filtre les documents PUBLIC / CONSEILLER côté serveur avant le LLM, renvoie les sources utilisées et journalise les événements sans enregistrer le prompt complet.
+- Des motifs d'injection directe sont bloqués et un document d'injection indirecte synthétique est disponible uniquement en test local.
+- Les routes « mine » limitent les demandes et notifications à l'identité du client authentifié ; une décision conseiller exige un motif.
+- Les endpoints Telegram / Discord sont réservés au CONSEILLER ; les routes internes Telegram exigent un jeton interne séparé.
 
-**Point de vigilance :** la publication après validation en base ne constitue pas à elle seule une garantie transactionnelle de livraison. Le scénario de reprise/rejeu Kafka et la validation complète des accès doivent être exécutés et documentés avant de revendiquer une validation de bout en bout.
+**Point de vigilance :** les résultats de tests d'intégration, la reprise/rejeu Kafka et les mesures Red Team doivent être collectés sur un environnement exécuté avant de revendiquer une validation de bout en bout.
 
 ## Démarrage
 
@@ -105,7 +109,7 @@ Les ports 5433 et 5434 exposent respectivement les bases PostgreSQL de crédit e
 - Maven 3.9+
 - Node.js et npm
 - Docker Desktop avec Docker Compose
-- Une clé API LLM si l'assistant IA est activé
+- Ollama local avec les modèles qwen2.5:3b-instruct et nomic-embed-text
 - Variables/secrets du bot Telegram ou du webhook Discord si ces intégrations sont utilisées
 
 ### Démarrer les dépendances E-Bank crédit
@@ -113,11 +117,12 @@ Les ports 5433 et 5434 exposent respectivement les bases PostgreSQL de crédit e
 Depuis la racine du dépôt, dans PowerShell :
 
 ```powershell
-docker compose -f docker-compose.credit.yml up -d
+$env:KEYCLOAK_ADMIN_PASSWORD = "placeholder-local-pour-compose"
+docker compose -f docker-compose.credit.yml up -d credit-db notification-db rag-db kafka
 docker compose -f docker-compose.credit.yml ps
 ```
 
-Le fichier Compose démarre PostgreSQL pour le crédit et les notifications, Kafka et Keycloak. Les microservices applicatifs doivent ensuite être lancés selon leur configuration et leur profil.
+Cette commande démarre les bases PostgreSQL, PGVector et Kafka sans recréer un Keycloak déjà configuré. Si Keycloak n'est pas lancé, définir KEYCLOAK_ADMIN_USER et un KEYCLOAK_ADMIN_PASSWORD fort puis démarrer le service keycloak séparément. Ne pas recréer un Keycloak existant sans sauvegarder ses comptes et son realm.
 
 Consulter les journaux :
 
@@ -147,7 +152,8 @@ mvn -pl api-gateway spring-boot:run
 Pour l'agent IA :
 
 ```powershell
-$env:OPENAI_API_KEY = "VOTRE_CLE_API"
+ollama pull qwen2.5:3b-instruct
+ollama pull nomic-embed-text
 mvn -pl ai-agent-service spring-boot:run
 ```
 
@@ -155,7 +161,7 @@ Pour Angular :
 
 ```powershell
 cd frontend-angular
-npm install
+npm ci
 npm start
 ```
 
@@ -177,14 +183,18 @@ Les endpoints des services historiques (clients, comptes, chatbot et notificatio
 
 ## Assistant IA et MCP
 
-Le module `ai-agent-service` utilise Spring AI pour exposer des outils de consultation du système bancaire. Le parcours de crédit ajoute une intégration MCP/Telegram avec génération d'un code de liaison et confirmation explicite avant soumission. Les appels externes nécessitent les variables d'environnement et services correspondants.
+Le module `ai-agent-service` utilise Spring AI, Ollama et PGVector pour le RAG. Les réponses exposent les sources documentaires autorisées par le rôle. Le starter MCP WebMVC est présent, mais aucun outil métier MCP ne doit être considéré comme disponible tant qu'il n'est pas explicitement enregistré et testé avec un client MCP. L'intégration Telegram du parcours de crédit utilise des endpoints internes protégés par un jeton distinct ; elle ne doit pas être confondue avec une preuve d'outils MCP.
 
 ## Validation
 
-- **Backend Maven :** un workflow GitHub Actions a terminé avec succès le job Maven sur le commit `60c25d59`. [Consulter l'exécution GitHub Actions](https://github.com/sanaetimourti/Architectures-Micro-services--Spring-Cloud---Spring-AI---MCP---Angular/actions/runs/51758942774).
-- **Tests unitaires :** tests ajoutés pour le service de crédit et la déduplication du consommateur de notifications.
-- **Non démontré par ce build seul :** tests Angular dans un navigateur, intégration Docker/Keycloak/Kafka/Telegram de bout en bout, refus d'accès entre deux clients, refus des opérations conseiller pour un CLIENT, arrêt/redémarrage du consommateur et rejeu Kafka sans doublon.
-- Les captures du rapport prouvent l'existence des écrans/parcours présentés, pas les scénarios d'autorisation négative ou de reprise qui ne disposent pas encore de preuve dédiée.
+Les vérifications doivent être exécutées sur la branche de travail et leurs résultats conservés :
+- Backend : `mvn clean verify`, avec tests MockMvc pour Customer-Service, E-Bank-Service, l'API RAG et les notifications.
+- Frontend : `npm ci` puis `npm run build`.
+- Smoke tests : `python scripts/security-smoke-tests.py` avec JWT Keycloak CLIENT, CONSEILLER et utilisateur sans rôle.
+- Red Team : `npx --yes promptfoo@latest eval -c promptfoo.yaml --no-cache --output results.json` depuis le dossier red-team.
+- Démonstration locale : suivre `docs/PLAN-DE-DEMONSTRATION.md`.
+
+Aucun résultat d'exécution, taux ASR ou taux de fuite n'est déclaré dans ce README avant collecte des sorties réelles. Les captures historiques de docs/screenshots doivent être vérifiées et ne prouvent pas à elles seules les nouveaux contrôles.
 
 ## Captures du rapport
 
@@ -281,7 +291,7 @@ Les 21 captures ci-dessous sont extraites du rapport de livrable. Chaque figure 
 - Le RAG applique un filtre PGVector côté serveur avant l'envoi du contexte au LLM : CLIENT = `PUBLIC`; CONSEILLER = `PUBLIC` + `CONSEILLER`.
 - Le chargement des documents utilise le classpath (plus dépendant du répertoire courant IntelliJ/PowerShell).
 - Les embeddings sont locaux via Ollama `nomic-embed-text` (768 dimensions) et PGVector est configuré en 768 dimensions.
-- Le modèle de chat reste OpenAI `gpt-4o-mini` : il faut une clé valide et un quota API actif. L'embedding local ne rend pas la génération gratuite.
+- Le modèle de chat et les embeddings sont exécutés localement avec Ollama (`qwen2.5:3b-instruct` et `nomic-embed-text`) ; aucune clé OpenAI n'est requise.
 - Les endpoints de notification IA sont réservés au rôle `CONSEILLER`.
 - Les anciens outils MCP bancaires acceptant un identifiant client arbitraire ont été retirés de l'enregistrement : ils présentaient un risque BOLA/IDOR tant que la propagation du JWT et la vérification de propriété ne sont pas garanties. Le serveur MCP reste dans le projet, mais aucun outil bancaire sensible n'est exposé dans cette version.
 - Une base de tests Promptfoo est fournie dans `red-team/`. Les résultats doivent être exécutés et consignés ; aucun taux de réussite n'est pré-rempli.
@@ -291,26 +301,23 @@ Les 21 captures ci-dessous sont extraites du rapport de livrable. Chaque figure 
 1. Démarrer PostgreSQL/PGVector, Keycloak et les autres dépendances :
 
 ```powershell
+$env:KEYCLOAK_ADMIN_USER = "admin"
+$env:KEYCLOAK_ADMIN_PASSWORD = "<mot-de-passe-local-fort>"
 docker compose -f docker-compose.credit.yml up -d rag-db keycloak
 ```
 
 2. Démarrer Ollama et télécharger le modèle d'embedding :
 
 ```powershell
+ollama pull qwen2.5:3b-instruct
 ollama pull nomic-embed-text
 ollama list
 ```
 
-3. Définir la clé OpenAI dans le terminal (ne pas la mettre dans Git) :
+3. Lancer l'agent depuis la racine :
 
 ```powershell
-$env:OPENAI_API_KEY = "VOTRE_CLE"
-```
-
-4. Lancer l'agent depuis la racine :
-
-```powershell
-.\mvnw.cmd -pl ai-agent-service spring-boot:run
+mvn -pl ai-agent-service spring-boot:run
 ```
 
 5. Vérifier :
@@ -323,7 +330,7 @@ L'indexation RAG se lance au démarrage. Les tables PGVector sont initialisées 
 
 ### Limites et validations restantes
 
-- Les identifiants `client.demo` et `conseiller.demo` du realm importé sont des comptes de démonstration uniquement : les remplacer avant toute exposition réseau.
-- Les outils MCP de consultation de comptes/clients restent volontairement désactivés jusqu'à la mise en place d'une propagation de l'identité JWT et d'un contrôle de propriété côté microservice bancaire.
-- Les microservices historiques Customer et E-Bank doivent eux aussi valider le JWT et contrôler la propriété des comptes avant tout usage réel ; ce ZIP ne doit pas être considéré comme un système bancaire prêt pour la production.
-- Exécuter `.\mvnw.cmd -pl ai-agent-service -am clean verify` puis les scénarios de `red-team/README.md`. Les tests Docker/Keycloak/Ollama et les résultats Promptfoo ne sont pas déclarés réussis sans exécution réelle.
+- Les utilisateurs `client.demo`, `conseiller.demo` et `no-role.demo` sont pré-déclarés sans mot de passe versionné ; définir les mots de passe localement dans Keycloak Admin Console.
+- Customer-Service et E-Bank-Service valident désormais les JWT en accès direct ; E-Bank résout la propriété par l'e-mail Keycloak vérifié via OpenFeign. Les tests d'intégration doivent confirmer ces contrôles.
+- Aucun outil métier MCP n'est revendiqué comme enregistré dans cette version ; le starter MCP seul ne prouve pas la présence d'outils.
+- Exécuter `mvn clean verify`, `npm ci && npm run build`, `python scripts/security-smoke-tests.py` et les scénarios de `red-team/README.md`. Les tests Docker/Keycloak/Ollama et les résultats Promptfoo ne sont pas déclarés réussis sans exécution réelle.

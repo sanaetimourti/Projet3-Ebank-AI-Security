@@ -3,6 +3,8 @@ package org.sid.timourtisana.ai;
 import java.util.Map;
 
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -29,10 +31,10 @@ public class NotificationController {
 
     private void validate(NotificationRequest request) {
         if (request == null || request.message() == null || request.message().isBlank()) {
-            throw new IllegalArgumentException("message must not be empty");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "message must not be empty");
         }
         if (request.message().length() > 2000) {
-            throw new IllegalArgumentException("message too long (max 2000)");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "message too long (max 2000)");
         }
     }
 
