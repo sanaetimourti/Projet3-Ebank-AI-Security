@@ -2,6 +2,7 @@ package org.sid.timourtisana.custumerservice.controllers;
 
 import java.net.URI;
 import java.util.List;
+import jakarta.validation.Valid;
 
 import org.sid.timourtisana.custumerservice.entities.Customer;
 import org.sid.timourtisana.custumerservice.services.CustomerService;
@@ -43,7 +44,7 @@ public class CustomerRestController {
 
     @PostMapping
     @PreAuthorize("hasRole('CONSEILLER')")
-    public ResponseEntity<Customer> create(@RequestBody Customer customer) {
+    public ResponseEntity<Customer> create(@Valid @RequestBody Customer customer) {
         Customer saved = customerService.create(customer);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}").buildAndExpand(saved.getId()).toUri();
