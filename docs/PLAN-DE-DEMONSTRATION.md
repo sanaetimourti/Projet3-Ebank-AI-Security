@@ -6,6 +6,8 @@ Ce plan sert à préparer une démonstration reproductible devant l'enseignant. 
 
 Depuis la racine du dépôt :
 
+    $env:KEYCLOAK_ADMIN_USER = "admin"
+    $env:KEYCLOAK_ADMIN_PASSWORD = "<mot-de-passe-local-fort>"
     docker compose -f docker-compose.credit.yml up -d
     docker compose -f docker-compose.credit.yml ps
 
@@ -40,12 +42,14 @@ Attendre l'enregistrement des services dans Eureka avant les tests via Gateway. 
 
 ## 3. Préparer les utilisateurs Keycloak
 
-Créer trois utilisateurs de démonstration distincts :
+Le realm importé pré-déclare les utilisateurs de démonstration, mais aucun mot de passe n'est stocké dans Git. Définir localement les mots de passe dans la console Keycloak, section Users > Credentials.
+
+Créer / vérifier trois utilisateurs de démonstration distincts :
 - client.demo avec le rôle realm CLIENT et une adresse e-mail vérifiée ;
 - advisor.demo avec le rôle realm CONSEILLER ;
 - no-role.demo sans rôle CLIENT ni CONSEILLER.
 
-L'e-mail de client.demo doit correspondre exactement à l'e-mail du client créé dans Customer-Service. Marquer l'adresse comme vérifiée dans Keycloak. Ne jamais utiliser un compte réel ou des données bancaires personnelles pour la démonstration.
+L'e-mail de client.demo doit correspondre exactement à l'e-mail du client créé dans Customer-Service. Marquer l'adresse comme vérifiée dans Keycloak. Ne jamais utiliser un compte réel ou des données bancaires personnelles pour la démonstration. Voir infra/keycloak/README.md.
 
 Après authentification, récupérer les JWT localement. Ne pas committer, envoyer dans le chat ou capturer les valeurs des jetons.
 
