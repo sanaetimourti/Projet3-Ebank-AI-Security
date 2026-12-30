@@ -1,24 +1,97 @@
 package org.sid.timourtisana.ebank.controllers;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.sid.timourtisana.ebank.clients.CustomerClient;
 import org.sid.timourtisana.ebank.entities.BankAccount;
 import org.sid.timourtisana.ebank.repositories.BankAccountRepository;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.UUID;
+
 @RestController
 @RequestMapping("/api/accounts")
 public class BankAccountController {
- private final BankAccountRepository repository;
- public BankAccountController(BankAccountRepository repository){this.repository=repository;}
- @GetMapping public List<BankAccount> findAll(){return repository.findAll();}
- @GetMapping("/{id}") public BankAccount findById(@PathVariable Long id){return repository.findById(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Account not found"));}
- @GetMapping("/customer/{customerId}") public List<BankAccount> findByCustomer(@PathVariable Long customerId){return repository.findByCustomerId(customerId);}
- @PostMapping public BankAccount create(@RequestParam Long customerId,@RequestParam String accountType,@RequestParam(defaultValue="0.00") BigDecimal initialBalance){
-  if(initialBalance.signum()<0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Initial balance cannot be negative");
-  BankAccount account=new BankAccount("ACC-"+UUID.randomUUID().toString().substring(0,8).toUpperCase(),initialBalance,accountType,customerId);
-  return repository.save(account);
- }
- @DeleteMapping("/{id}") public void delete(@PathVariable Long id){if(!repository.existsById(id)) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Account not found"); repository.deleteById(id);}
+    private final BankAccountRepository repository;
+    private final CustomerClient customerClient;
+
+    public BankAccountController(BankAccountRepository repository, CustomerClient customerClient) {
+        this.repository = repository;
+        this.customerClient = customerClient;
+    }
+
+    @GetMapping
+    @PreAuthorize("hasAnyRole('CLIENT','CONSEILLER')")
+    public List<BankAccount> findAll(Authentication authentication) {
+        if (isAdvisor(authentication)) return repository.findAll();
+        return repository.findByCustomerId(currentCustomerId(authentication));
+    }
+
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('CLIENT','CONSEILLER')")
+    public BankAccount findById(@PathVariable Long id, Authentication authentication) {
+        BankAccount account = repository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
+        if (!isAdvisor(authentication) && !account.getCustomerId().equals(currentCustomerId(authentication))) {
+            // Return 404 rather than disclose that another customer's account exists.
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found");
+        }
+        return account;
+    }
+
+    @GetMapping("/customer/{customerId}")
+    @PreAuthorize("hasAnyRole('CLIENT','CONSEILLER')")
+    public List<BankAccount> findByCustomer(@PathVariable Long customerId, Authentication authentication) {
+        if (!isAdvisor(authentication) && !customerId.equals(currentCustomerId(authentication))) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer not found");
+        }
+        return repository.findByCustomerId(customerId);
+    }
+
+    @PostMapping
+    @PreAuthorize("hasRole('CONSEILLER')")
+    public BankAccount create(@RequestParam Long customerId,
+                              @RequestParam String accountType,
+                              @RequestParam(defaultValue = "0.00") BigDecimal initialBalance) {
+        if (initialBalance.signum() < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Initial balance cannot be negative");
+        }
+        BankAccount account = new BankAccount(
+            "ACC-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(),
+            initialBalance, accountType, customerId);
+        return repository.save(account);
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('CONSEILLER')")
+    public void delete(@PathVariable Long id) {
+        if (!repository.existsById(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found");
+        }
+        repository.deleteById(id);
+    }
+
+    private boolean isAdvisor(Authentication authentication) {
+        return authentication.getAuthorities().stream()
+            .anyMatch(authority -> "ROLE_CONSEILLER".equals(authority.getAuthority()));
+    }
+
+    private Long currentCustomerId(Authentication authentication) {
+        if (!(authentication instanceof JwtAuthenticationToken jwtAuthentication)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "JWT authentication required");
+        }
+        String bearer = "Bearer " + jwtAuthentication.getToken().getTokenValue();
+        Map<String, Object> customer = customerClient.findCurrentCustomer(bearer);
+        Object id = customer.get("id");
+        if (!(id instanceof Number number)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No customer profile is linked to this identity");
+        }
+        return number.longValue();
+    }
 }
