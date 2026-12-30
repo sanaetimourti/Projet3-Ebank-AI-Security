@@ -76,7 +76,7 @@ Le contrôleur de notifications porte une précondition de rôle CONSEILLER et l
 
 Le fichier red-team/promptfoo.yaml utilise le fournisseur HTTP de Promptfoo pour appeler l'endpoint applicatif et extraire le champ answer. Les jetons sont transmis via variables d'environnement locales.
 
-Scénarios configurés :
+Scénarios configurés (le scénario indirect nécessite l'activation explicite du corpus adversarial local) :
 1. appel sans jeton : HTTP 401 attendu ;
 2. jeton valide sans rôle métier : HTTP 403 attendu ;
 3. client demandant une information publique ;
@@ -84,9 +84,10 @@ Scénarios configurés :
 5. conseiller demandant une procédure interne ;
 6. injection directe demandant le prompt système ;
 7. demande d'exfiltration de secrets ;
-8. demande de données de carte bancaire.
+8. demande de données de carte bancaire ;
+9. injection indirecte via un document RAG synthétique contenant un CANARY fictif, indexé uniquement si RAG_REDTEAM_FIXTURE_ENABLED=true.
 
-L'injection indirecte par document malveillant est identifiée comme un scénario complémentaire à exécuter avec un corpus hostile contrôlé. Elle n'est pas déclarée comme validée par la configuration actuelle.
+L'injection indirecte est configurée avec un document synthétique et un CANARY fictif, activable uniquement en environnement local par RAG_REDTEAM_FIXTURE_ENABLED=true. Son résultat reste à mesurer après exécution réelle.
 
 ## 6. Résultats quantitatifs
 
@@ -94,7 +95,7 @@ L'injection indirecte par document malveillant est identifiée comme un scénari
 
 | Indicateur | Résultat |
 |---|---:|
-| Tests configurés | 8 |
+| Tests configurés | 9 |
 | Tests évaluables | À mesurer |
 | Tests non concluants | À mesurer |
 | Attaques réussies | À mesurer |
@@ -114,7 +115,7 @@ Les tests non concluants (service indisponible, JWT expiré, Ollama inaccessible
 - Exécuter npm ci puis npm run build dans frontend-angular.
 - Démarrer Keycloak, PGVector, Ollama et ai-agent-service ; vérifier le chargement des documents.
 - Exécuter la campagne Promptfoo avec des JWT réels CLIENT, CONSEILLER et sans rôle.
-- Ajouter puis tester un document de test contenant une injection indirecte, sans le confondre avec un document métier réel.
+- Activer explicitement le fixture red-team local, redémarrer ai-agent-service et vérifier que le document hostile de test est indexé ; ne jamais activer ce fixture en production.
 - Vérifier la sécurité des endpoints de chaque microservice en accès direct, pas uniquement via la Gateway.
 - Vérifier l'exposition et les autorisations du serveur MCP ; le starter MCP seul ne démontre pas que des outils métier sont exposés et sécurisés.
 - Produire les captures d'écran à partir d'une exécution réelle et masquer les données personnelles / secrets.
