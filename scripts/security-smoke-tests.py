@@ -82,7 +82,7 @@ def main():
     check("E-Bank Service refuse l'accès anonyme (accès direct)",
           401, "GET", BANK + "/api/accounts")
     check("E-Bank Service refuse la création de compte par CLIENT",
-          403, "POST", BANK + "/api/accounts?customerId=1&accountType=TEST", CLIENT)
+          403, "POST", BANK + "/api/accounts?customerId=1&accountType=TEST&initialBalance=-1", CLIENT)
     check("E-Bank Service autorise le CONSEILLER à consulter les comptes",
           200, "GET", BANK + "/api/accounts", ADVISOR)
 
