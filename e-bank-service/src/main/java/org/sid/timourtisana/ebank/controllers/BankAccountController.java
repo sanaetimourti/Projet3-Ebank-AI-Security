@@ -4,10 +4,12 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import org.sid.timourtisana.ebank.clients.CustomerClient;
 import org.sid.timourtisana.ebank.entities.BankAccount;
 import org.sid.timourtisana.ebank.repositories.BankAccountRepository;
+import feign.FeignException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -67,7 +69,7 @@ public class BankAccountController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Account type is required");
         }
         // Validate the target customer with Customer-Service before creating an account.
-        customerClient.findCustomerById(customerId, bearerToken(authentication));
+        callCustomerService(() -> customerClient.findCustomerById(customerId, bearerToken(authentication)));
         BankAccount account = new BankAccount(
             "ACC-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(),
             initialBalance, accountType.trim(), customerId);
@@ -88,6 +90,20 @@ public class BankAccountController {
             .anyMatch(authority -> "ROLE_CONSEILLER".equals(authority.getAuthority()));
     }
 
+    private Map<String, Object> callCustomerService(Supplier<Map<String, Object>> request) {
+        try {
+            return request.get();
+        } catch (FeignException exception) {
+            HttpStatus status = switch (exception.status()) {
+                case 401 -> HttpStatus.UNAUTHORIZED;
+                case 403 -> HttpStatus.FORBIDDEN;
+                case 404 -> HttpStatus.NOT_FOUND;
+                default -> HttpStatus.SERVICE_UNAVAILABLE;
+            };
+            throw new ResponseStatusException(status, "Customer identity service is unavailable or the profile is not accessible");
+        }
+    }
+
     private String bearerToken(Authentication authentication) {
         if (!(authentication instanceof JwtAuthenticationToken jwtAuthentication)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "JWT authentication required");
@@ -96,7 +112,7 @@ public class BankAccountController {
     }
 
     private Long currentCustomerId(Authentication authentication) {
-        Map<String, Object> customer = customerClient.findCurrentCustomer(bearerToken(authentication));
+        Map<String, Object> customer = callCustomerService(() -> customerClient.findCurrentCustomer(bearerToken(authentication)));
         Object id = customer.get("id");
         if (!(id instanceof Number number)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No customer profile is linked to this identity");
