@@ -92,6 +92,28 @@ const API = 'http://localhost:8880';
             } @empty { <p class="muted">Aucune demande sur cette pÃ©riode.</p> }
           </section>
         }
+        <section class="panel">
+          <h2>Assistant IA documentaire (RAG)</h2>
+          <p class="muted">Les réponses sont fondées sur les documents accessibles à votre rôle.</p>
+          <div class="chat-log" aria-live="polite">
+            @if (chatMessages.length === 0) {
+              <p class="muted">Posez une question sur les documents et procédures bancaires.</p>
+            }
+            @for (m of chatMessages; track $index) {
+              <article class="chat-message" [class.user]="m.role === 'Vous'">
+                <strong>{{m.role}}</strong>
+                <p>{{m.text}}</p>
+              </article>
+            }
+          </div>
+          <form class="chat-form" (ngSubmit)="sendChat()">
+            <input type="text" name="chatQuestion" [(ngModel)]="chatQuestion"
+                   placeholder="Écrivez votre question..." required>
+            <button type="submit" [disabled]="chatBusy || !chatQuestion.trim()">
+              {{chatBusy ? 'Réponse en cours...' : 'Envoyer'}}
+            </button>
+          </form>
+        </section>
       } @else {
         <section class="welcome"><h2>Bienvenue sur E-Bank</h2><p>Connectez-vous avec Keycloak pour dÃ©poser ou traiter des demandes de crÃ©dit.</p><button (click)="login()">Connexion sÃ©curisÃ©e</button></section>
       }
@@ -120,6 +142,12 @@ const API = 'http://localhost:8880';
     .filters{margin-top:18px}.decision{display:flex;gap:8px;flex-wrap:wrap}.decision input{min-width:220px}
     .notice{padding:12px;border-bottom:1px solid #edf1f6}.notice small{display:block;margin-top:5px}
     .welcome{text-align:center;padding:65px 20px}footer{text-align:center;color:#94a3b8;font-size:12px;margin-top:32px}
+    .chat-log{display:grid;gap:10px;max-height:360px;overflow:auto;margin:14px 0}
+    .chat-message{padding:12px 14px;border-radius:12px;background:#f1f5f9;max-width:92%}
+    .chat-message.user{margin-left:auto;background:#dbeafe}
+    .chat-message p{white-space:pre-wrap;margin:6px 0 0;color:#263449}
+    .chat-form{display:flex;gap:10px;align-items:center}
+    .chat-form input{flex:1;min-width:180px}
     @media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}.topbar{align-items:flex-start;flex-direction:column}}
   `]
 })
@@ -141,6 +169,9 @@ class AppComponent {
   reasons: Record<string,string> = {};
   from = '';
   to = '';
+  chatQuestion = '';
+  chatBusy = false;
+  chatMessages: Array<{role: string; text: string}> = [];
 
   async init() {
     try {
@@ -165,6 +196,36 @@ class AppComponent {
       ? this.http.get<T>(API+url,{headers:this.headers()})
       : this.http.post<T>(API+url,body,{headers:this.headers()}));
   }
+  async sendChat() {
+    const message = this.chatQuestion.trim();
+    if (!message || this.chatBusy) return;
+
+    this.chatQuestion = '';
+    this.chatMessages = [...this.chatMessages, {role: 'Vous', text: message}];
+    this.chatBusy = true;
+    this.error = '';
+
+    try {
+      const result: any = await this.request(
+        'post',
+        '/ai-agent-service/api/ai/chat',
+        {message}
+      );
+      this.chatMessages = [
+        ...this.chatMessages,
+        {role: 'Assistant', text: result?.answer || 'Aucune réponse reçue.'}
+      ];
+    } catch (e: any) {
+      const detail = e?.error?.detail || e?.error?.message || e?.message;
+      this.chatMessages = [
+        ...this.chatMessages,
+        {role: 'Assistant', text: detail || 'Assistant indisponible. Vérifiez AI Agent, Ollama et PGVector.'}
+      ];
+    } finally {
+      this.chatBusy = false;
+    }
+  }
+
   async generateTelegramCode() {
     this.error=''; this.telegramCode='';
     try { const result:any=await this.request('post','/credit-service/api/credits/telegram/link-code',{}); this.telegramCode=result.code; }
