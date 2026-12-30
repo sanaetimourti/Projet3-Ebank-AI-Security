@@ -66,7 +66,7 @@ public class CustomerRestController {
     private String verifiedEmail(Authentication authentication) {
         if (authentication instanceof JwtAuthenticationToken jwtAuthentication) {
             var jwt = jwtAuthentication.getToken();
-            if (Boolean.FALSE.equals(jwt.getClaimAsBoolean("email_verified"))) {
+            if (!Boolean.TRUE.equals(jwt.getClaimAsBoolean("email_verified"))) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Keycloak email must be verified");
             }
             String email = jwt.getClaimAsString("email");
