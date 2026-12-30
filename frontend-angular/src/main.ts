@@ -92,6 +92,17 @@ const API = 'http://localhost:8880';
             } @empty { <p class="muted">Aucune demande sur cette période.</p> }
           </section>
         }
+        <section class="panel assistant-panel">
+          <div class="section-title"><div><h2>Assistant intelligent E-Bank</h2><p class="muted">Posez une question sur les tarifs ou les procédures autorisées par votre profil.</p></div><span class="assistant-tag">RAG sécurisé</span></div>
+          <label for="assistant-question">Votre question</label>
+          <textarea id="assistant-question" [(ngModel)]="chatMessage" rows="3" placeholder="Ex. Quels sont les frais du compte classique ?"></textarea>
+          <div class="assistant-actions"><span class="muted">Les réponses sont fondées sur les documents accessibles à votre rôle.</span><button type="button" (click)="askAssistant()" [disabled]="chatBusy || !chatMessage.trim()">{{chatBusy ? 'Analyse en cours…' : 'Envoyer la question'}}</button></div>
+          @if (chatAnswer) {
+            <article class="assistant-answer"><strong>Réponse de l’assistant</strong><p>{{chatAnswer}}</p>
+              @if (chatSources.length) { <div class="sources"><span>Sources consultées</span>@for (source of chatSources; track source.source) { <small>{{source.source}} · {{source.accessLevel}}</small> }</div> }
+            </article>
+          }
+        </section>
       } @else {
         <section class="welcome"><h2>Bienvenue sur E-Bank</h2><p>Connectez-vous avec Keycloak pour déposer ou traiter des demandes de crédit.</p><button (click)="login()">Connexion sécurisée</button></section>
       }
@@ -134,6 +145,14 @@ const API = 'http://localhost:8880';
     .stats div{background:linear-gradient(145deg,#f4faff,#eaf6ff);border:1px solid #d9edfc;border-radius:17px;padding:19px;display:grid;gap:8px;min-height:100px}
     .stats strong{font-size:29px;color:#087fbe;letter-spacing:-1px}.stats span,.muted,small{color:#7791a6;font-size:12px}
     .filters{margin-top:20px;padding-top:18px;border-top:1px solid #edf3f8}
+    .assistant-tag{border-radius:999px;padding:7px 11px;background:#e8f6ff;color:#0878b6;font-size:11px;font-weight:850;letter-spacing:.5px}
+    .assistant-panel textarea{display:block;width:100%;resize:vertical;min-height:92px;border:1px solid #cfe1ef;border-radius:14px;padding:14px;font:inherit;color:#163b5c;background:#fbfdff;outline:none;margin-top:8px}
+    .assistant-panel textarea:focus{border-color:#53aee8;box-shadow:0 0 0 4px rgba(83,174,232,.14)}
+    .assistant-actions{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:14px;flex-wrap:wrap}
+    .assistant-answer{margin-top:20px;border-radius:16px;padding:18px;background:linear-gradient(135deg,#f1f9ff,#fff);border:1px solid #d8ecfa}
+    .assistant-answer>strong{color:#145d8e}.assistant-answer p{white-space:pre-wrap;color:#315d7b}
+    .sources{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid #dcecf8;padding-top:12px;margin-top:12px}
+    .sources>span{font-size:11px;font-weight:850;color:#52728a}.sources small{border-radius:999px;background:#e6f4ff;color:#28658d;padding:6px 9px}
     .decision{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.decision input{min-width:220px}
     .notice{padding:14px 4px;border-bottom:1px solid #edf3f8;color:#365b76;line-height:1.5}
     .notice small{display:block;margin-top:6px}
@@ -162,6 +181,10 @@ class AppComponent {
   reasons: Record<string,string> = {};
   from = '';
   to = '';
+  chatMessage = '';
+  chatAnswer = '';
+  chatSources: any[] = [];
+  chatBusy = false;
 
   async init() {
     try {
@@ -185,6 +208,20 @@ class AppComponent {
     return await firstValueFrom(method==='get'
       ? this.http.get<T>(API+url,{headers:this.headers()})
       : this.http.post<T>(API+url,body,{headers:this.headers()}));
+  }
+  async askAssistant() {
+    const message = this.chatMessage.trim();
+    if (!message || this.chatBusy) return;
+    this.chatBusy = true; this.error = ''; this.chatAnswer = ''; this.chatSources = [];
+    try {
+      const result = await this.request<any>('post', '/ai-agent-service/api/ai/chat', { message });
+      this.chatAnswer = result.answer || 'Aucune réponse disponible.';
+      this.chatSources = result.sources || [];
+    } catch (e: any) {
+      this.error = e?.error?.message || 'Assistant indisponible. Vérifiez ai-agent-service, Ollama et PGVector.';
+    } finally {
+      this.chatBusy = false;
+    }
   }
   async generateTelegramCode() {
     this.error=''; this.telegramCode='';
