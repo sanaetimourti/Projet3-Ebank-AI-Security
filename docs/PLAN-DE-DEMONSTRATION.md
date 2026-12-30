@@ -6,12 +6,11 @@ Ce plan sert à préparer une démonstration reproductible devant l'enseignant. 
 
 Depuis la racine du dépôt :
 
-    $env:KEYCLOAK_ADMIN_USER = "admin"
-    $env:KEYCLOAK_ADMIN_PASSWORD = "<mot-de-passe-local-fort>"
-    docker compose -f docker-compose.credit.yml up -d
+    $env:KEYCLOAK_ADMIN_PASSWORD = "placeholder-local-pour-compose"
+    docker compose -f docker-compose.credit.yml up -d credit-db notification-db rag-db kafka
     docker compose -f docker-compose.credit.yml ps
 
-Ce fichier démarre PostgreSQL Credit, PostgreSQL Notification, PGVector, Kafka et Keycloak. Il utilise des volumes persistants. Ne pas utiliser les commandes de suppression de volumes pour la démonstration.
+Cette commande démarre les trois bases et Kafka sans toucher à un Keycloak déjà configuré. Si Keycloak n'est pas déjà lancé, démarrer le service séparément avec un mot de passe bootstrap fort : définir KEYCLOAK_ADMIN_USER et KEYCLOAK_ADMIN_PASSWORD puis exécuter docker compose -f docker-compose.credit.yml up -d keycloak. Ne pas recréer un Keycloak existant sans sauvegarder son realm et ses comptes. Le fichier utilise des volumes persistants pour les bases ; ne jamais supprimer ces volumes pour la démonstration.
 
 Vérifier :
 - Keycloak : http://localhost:8080 (realm importé : ebank)
