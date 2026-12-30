@@ -28,12 +28,16 @@ git --version
 ```powershell
 git clone https://github.com/sanaetimourti/Projet3-Ebank-AI-Security.git
 cd Projet3-Ebank-AI-Security
+git fetch origin
+git checkout work/ebank-hardening-2026-12-30
 ```
 
-Si le dépôt est déjà présent, récupérer les derniers changements :
+Si le dépôt est déjà présent, récupérer la branche de travail :
 
 ```powershell
-git pull origin main
+git fetch origin
+git checkout work/ebank-hardening-2026-12-30
+git pull origin work/ebank-hardening-2026-12-30
 ```
 
 **Capture 02 — Dépôt** : VS Code ou l'explorateur montrant les modules du projet, à enregistrer sous `docs/screenshots/02-structure-projet.png`.
