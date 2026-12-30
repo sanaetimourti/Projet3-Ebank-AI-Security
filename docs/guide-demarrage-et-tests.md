@@ -26,8 +26,8 @@ git --version
 ## 2. Récupérer le projet
 
 ```powershell
-git clone https://github.com/sanaetimourti/Architectures-Micro-services--Spring-Cloud---Spring-AI---MCP---Angular.git
-cd Architectures-Micro-services--Spring-Cloud---Spring-AI---MCP---Angular
+git clone https://github.com/sanaetimourti/Projet3-Ebank-AI-Security.git
+cd Projet3-Ebank-AI-Security
 ```
 
 Si le dépôt est déjà présent, récupérer les derniers changements :
@@ -162,12 +162,14 @@ La Gateway doit transférer la requête vers le service découvert par Eureka.
 
 ## 8. Démarrer et tester le chatbot Spring AI
 
-Définir la clé API uniquement dans la session PowerShell. Ne jamais la placer dans un fichier suivi par Git :
+Le projet utilise Ollama localement, et non une clé OpenAI obligatoire. Démarrer Ollama, vérifier les modèles configurés, puis démarrer ai-agent-service :
 
-```powershell
-$env:OPENAI_API_KEY = "VOTRE_CLE_API"
-mvn -pl ai-agent-service spring-boot:run
-```
+    ollama list
+    ollama pull qwen2.5:3b-instruct
+    ollama pull nomic-embed-text
+    mvn -pl ai-agent-service spring-boot:run
+
+L'API est protégée par Keycloak. Les appels de chat doivent inclure un JWT CLIENT ou CONSEILLER valide dans l'en-tête Authorization: Bearer. Ne jamais coller de jeton dans le dépôt ou dans une capture.
 
 Tester l'API :
 
@@ -182,9 +184,7 @@ Le modèle peut appeler les méthodes annotées `@Tool` pour interroger Customer
 
 ## 9. Tester le serveur MCP
 
-Le module IA inclut le starter MCP WebMVC et enregistre un fournisseur de callbacks basé sur les outils bancaires. Le point d'accès MCP et le protocole exact dépendent de la configuration effective de la version Spring AI retenue.
-
-Démarrer le module IA, puis utiliser un client MCP compatible configuré avec le transport HTTP du serveur local. Vérifier que les outils de consultation client et comptes apparaissent et lancer un appel de test. Ne pas considérer le test comme réussi avant d'avoir obtenu une réponse du client MCP.
+Le module IA inclut le starter MCP WebMVC. Toutefois, un starter MCP seul ne prouve pas que des outils métier sont enregistrés. Vérifier dans le code et avec un client MCP que des outils de consultation bancaire apparaissent réellement. Si aucun outil n'apparaît, noter le test comme non réalisé ou non concluant et ne pas produire de capture prétendant le contraire.
 
 **Capture 10 — Client MCP** : liste réelle des outils et résultat d'un appel, sous `docs/screenshots/10-mcp-client.png`.
 
@@ -198,7 +198,7 @@ npm install
 npm start
 ```
 
-Ouvrir http://localhost:4200. Envoyer un message dans l'interface. Le service IA doit être actif sur le port 8090.
+Ouvrir http://localhost:4200 et se connecter via Keycloak. Le profil CLIENT permet de déposer et suivre une demande de crédit ; le profil CONSEILLER permet de consulter et traiter les demandes. Le chatbot RAG est exposé séparément par ai-agent-service sur le port 8090.
 
 **Capture 11 — Angular** : interface avec une conversation de test réelle, sous `docs/screenshots/11-angular-chat.png`.
 
@@ -264,6 +264,6 @@ Enregistrer les captures indiquées dans les étapes précédentes avec les noms
 
 - La structure multi-modules, les contrôleurs principaux, la configuration de découverte, la Gateway, les outils IA/MCP et le client Angular sont présents dans le dépôt.
 - Les tests doivent être exécutés localement avec les prérequis et les services démarrés.
-- La compilation GitHub Actions a signalé une erreur d'import d'annotations MCP ; une correction a été poussée et doit être confirmée par une nouvelle exécution réussie.
+- La compilation GitHub Actions doit être vérifiée sur le commit de travail courant. Ne déclarer la compilation réussie qu'après consultation d'un workflow terminé avec succès.
 - Les endpoints de notification Telegram et Discord sont ajoutés ; leurs tests réels nécessitent les tokens et webhooks personnels.
 - Les captures listées sont des preuves à produire depuis une exécution réelle ; ce guide ne prétend pas qu'elles ont déjà été prises.
