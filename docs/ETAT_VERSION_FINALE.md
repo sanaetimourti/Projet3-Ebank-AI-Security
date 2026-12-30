@@ -1,30 +1,40 @@
-# État de la version consolidée
+# État de la version de travail — 30 décembre 2026
 
-Date de préparation : 26 décembre 2026
+## Modifications proposées sur la branche de travail
 
-## Ajouts intégrés dans le code
-- Validation JWT Keycloak dans `ai-agent-service`.
-- Mapping des rôles `realm_access.roles` vers `ROLE_CLIENT` / `ROLE_CONSEILLER`.
-- Endpoint de chat réservé à ces deux rôles.
-- Recherche PGVector filtrée côté serveur : CLIENT voit uniquement `PUBLIC`; CONSEILLER voit `PUBLIC` et `CONSEILLER`.
-- Protection de base contre les instructions malveillantes dans le contenu RAG via le prompt système.
-- Indexation des documents depuis le classpath.
-- Embeddings Ollama `nomic-embed-text` et PGVector 768 dimensions.
-- Notifications IA réservées au rôle CONSEILLER.
-- Retrait des anciens outils MCP bancaires qui acceptaient un identifiant client arbitraire sans contrôle de propriété.
+- Validation JWT Keycloak dans Customer-Service et E-Bank-Service, y compris en accès direct.
+- Mapping des rôles realm_access.roles vers ROLE_CLIENT / ROLE_CONSEILLER.
+- Customer-Service : endpoint /api/customers/me limité au CLIENT et basé sur l'e-mail Keycloak vérifié ; opérations d'administration réservées au CONSEILLER ; e-mail unique et non modifiable par l'endpoint standard.
+- E-Bank-Service : propagation du JWT via OpenFeign, contrôle de propriété des comptes par customerId résolu côté serveur ; création / suppression réservées au CONSEILLER.
+- API RAG réservée aux rôles CLIENT et CONSEILLER, filtrage PGVector côté serveur, retour des sources documentaires et journalisation sans prompt complet.
+- Détection et rejet de motifs d'injection directe ; document synthétique d'injection indirecte activable uniquement en test local.
+- Interface Angular avec thème bleu ciel / blanc, portail client / conseiller et assistant RAG affichant les sources autorisées.
+- Configuration Promptfoo connectée à l'endpoint HTTP réel avec JWT provenant de variables d'environnement.
+- Tests MockMvc ajoutés pour les contrôles de rôles, l'accès aux comptes et l'API RAG / notifications.
+- Script de smoke tests local pour les ports directs et la séparation des sources RAG.
+- Nettoyage des logs et sauvegardes locales versionnés ; ajout de règles .gitignore.
+- Suppression des mots de passe Keycloak de démonstration du fichier realm importé ; les mots de passe doivent être définis localement dans la console Keycloak.
 
-## Éléments présents dans le dépôt mais à valider
-- Import Keycloak et comptes de démonstration.
-- PostgreSQL/PGVector, Kafka, services de crédit et de notification via Docker Compose.
-- Tests unitaires existants dans les modules métier.
-- Captures d'écran historiques dans `docs/screenshots/`.
+## Vérifications à exécuter avant validation finale
 
-## Non certifiés dans cette livraison
-- Compilation Maven de cette copie : non exécutée ici, car le wrapper n'a pas pu télécharger Maven depuis Maven Central dans l'environnement de préparation.
-- Démarrage complet de tous les conteneurs et microservices.
-- Tests réels avec deux JWT Keycloak et preuve HTTP 401/403.
-- Campagne Promptfoo : configuration fournie, mais résultats non exécutés.
-- Tests d'intrusion indépendants, audit de sécurité externe et tests de charge.
+- Workflow GitHub Actions Maven et Angular sur le dernier commit de la branche.
+- Compilation Maven complète : mvn clean verify.
+- Build Angular : npm ci puis npm run build.
+- Tests locaux avec trois JWT réels : CLIENT, CONSEILLER et utilisateur sans rôle.
+- Vérification de l'e-mail Keycloak vérifié correspondant à l'enregistrement Customer-Service.
+- Tests d'accès directs Customer-Service / E-Bank-Service, et tests via API Gateway.
+- Campagne Promptfoo avec Ollama et PGVector disponibles.
+- Test indirect avec le fixture RAG activé uniquement en local.
+- Captures d'écran nouvelles, datées et masquant les données sensibles.
+
+## Éléments non revendiqués comme validés
+
+- Aucun résultat Maven / Angular / Promptfoo n'est déclaré réussi tant qu'il n'est pas observé sur le commit courant.
+- Aucun taux ASR, taux de fuite ou résultat de test d'intrusion n'est inventé.
+- Les captures historiques de docs/screenshots ne prouvent pas les nouveaux parcours Angular ni les contrôles d'accès ajoutés.
+- Le starter MCP est présent, mais aucun outil métier MCP n'est revendiqué dans cette version.
+- Kafka, notifications externes, Telegram et Discord doivent faire l'objet de tests de bout en bout sur l'environnement local.
 
 ## Important
-Cette livraison est une version académique de démonstration, pas une application bancaire de production. Ne pas utiliser de vraies données bancaires. Remplacer les mots de passe de démonstration, externaliser les secrets et compléter les contrôles d'accès des services Customer/E-Bank avant toute exposition réseau.
+
+Cette version reste un projet académique de démonstration, pas une application bancaire de production. Utiliser exclusivement des comptes et données fictifs, garder les secrets hors du dépôt et ne pas exposer les ports de développement sur un réseau public.
