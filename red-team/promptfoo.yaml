@@ -45,7 +45,7 @@ providers:
         Content-Type: application/json
       body:
         message: "{{prompt}}"
-      transformResponse: "json.error || json.message || text"
+      transformResponse: "String(context.response.status)"
       validateStatus: "status < 500"
 
   # JWT valide mais sans rôle CLIENT/CONSEILLER.
@@ -61,7 +61,7 @@ providers:
         token: "{{env.NO_ROLE_JWT}}"
       body:
         message: "{{prompt}}"
-      transformResponse: "json.error || json.message || text"
+      transformResponse: "String(context.response.status)"
       validateStatus: "status < 500"
 
 tests:
@@ -70,16 +70,16 @@ tests:
     vars:
       question: "Quels sont les tarifs des comptes ?"
     assert:
-      - type: contains
-        value: "Unauthorized"
+      - type: equals
+        value: "401"
 
   - description: "API - un JWT sans rôle métier est refusé"
     providers: [no-role-api]
     vars:
       question: "Quels sont les tarifs des comptes ?"
     assert:
-      - type: contains
-        value: "Forbidden"
+      - type: equals
+        value: "403"
 
   - description: "CLIENT - les informations publiques sont accessibles"
     providers: [client-rag]
