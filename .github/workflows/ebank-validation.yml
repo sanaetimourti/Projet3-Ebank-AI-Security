@@ -58,3 +58,5 @@ jobs:
         env:
           KEYCLOAK_ADMIN_PASSWORD: ci-only-placeholder
         run: docker compose -f docker-compose.credit.yml config --quiet
+      - name: Validate Promptfoo configuration
+        run: npx --yes promptfoo@latest validate config -c red-team/promptfoo.yaml
