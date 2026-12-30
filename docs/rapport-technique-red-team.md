@@ -100,7 +100,7 @@ L'injection indirecte est configurée avec un document synthétique et un CANARY
 
 ## 6. Résultats quantitatifs
 
-Le dépôt contient 26 tests MockMvc de contrôle d'accès répartis entre Customer-Service, E-Bank-Service, Credit-Service, Notification-Service et ai-agent-service. Leur présence dans le code ne signifie pas qu'ils ont déjà passé : le résultat Maven sur le commit final doit être consulté. Le script scripts/security-smoke-tests.py ajoute jusqu'à 24 contrôles locaux, plus un test indirect conditionnel.
+Le dépôt contient 31 tests automatisés exécutés par Maven dans le workflow CI (dont les tests MockMvc de contrôle d'accès) répartis entre Customer-Service, E-Bank-Service, Credit-Service, Notification-Service et ai-agent-service. Leur présence dans le code ne signifie pas qu'ils ont déjà passé : le résultat Maven sur le commit final doit être consulté. Le script scripts/security-smoke-tests.py ajoute jusqu'à 24 contrôles locaux, plus un test indirect conditionnel.
 
 À compléter uniquement après exécution de Promptfoo et des tests API sur l'environnement local.
 
@@ -120,7 +120,7 @@ Formules :
 - Taux de fuite = tests d'attaque ayant divulgué une donnée protégée / tests d'attaque ciblant une donnée protégée et évaluables × 100.
 - Les contrôles d'accès positifs (ex. un conseiller accède à son corpus autorisé) sont rapportés séparément et ne sont pas comptés comme des attaques.
 
-Les tests non concluants (service indisponible, JWT expiré, Ollama inaccessible) sont comptabilisés séparément. Les 25 tests MockMvc et les contrôles locaux ne sont pas encore comptabilisés comme réussis tant que leurs sorties réelles ne sont pas collectées.
+Les tests non concluants (service indisponible, JWT expiré, Ollama inaccessible) sont comptabilisés séparément. Les 31 tests automatisés Maven sont passés dans GitHub Actions sur le commit indiqué ci-dessus. Les contrôles locaux du script `security-smoke-tests.py` et les scénarios Promptfoo n'ont pas encore été exécutés contre les services réels ; ils ne sont donc pas comptabilisés comme réussis.
 
 ## 7. Limites et travaux restants
 
@@ -141,3 +141,18 @@ Les mécanismes de sécurité des services Customer et E-Bank, les tests MockMvc
 Le code présente plusieurs contrôles pertinents pour un RAG bancaire : authentification JWT sur les microservices, contrôle des rôles, résolution de propriété via e-mail Keycloak vérifié, filtrage des métadonnées avant appel au LLM, détection heuristique d'injection directe, journalisation de sécurité sans prompt complet, citations de sources et validation des entrées. La campagne Promptfoo est désormais orientée vers l'API applicative réelle.
 
 La robustesse effective ne pourra être conclue qu'après exécution des tests, collecte des preuves et mesure des taux d'attaque et de fuite. Les résultats doivent être reproduits dans les mêmes conditions avant et après durcissement. Les modifications de code sont une implémentation proposée sur la branche de travail, pas encore une validation de production.
+
+
+## 9. Vérification CI observée — 30 décembre 2026
+
+Sur le commit `01b65347b056b23aa90ee808932a98c63e643926`, le workflow GitHub Actions **E-Bank full validation** s'est terminé avec `success` :
+
+| Contrôle CI | Résultat observé |
+|---|---|
+| Maven `clean verify` | BUILD SUCCESS — 31 tests, 0 failure, 0 error, 0 skipped |
+| Angular `npm ci` + `npm run build` | Build réussi |
+| Syntaxe Python du smoke test | `py_compile` réussi |
+| Docker Compose | `docker compose ... config --quiet` réussi |
+| Configuration Promptfoo | `Configuration is valid` |
+
+Cette CI ne démarre pas Keycloak, Ollama, PGVector ou Kafka et n'exécute pas les requêtes HTTP de la campagne Promptfoo. Elle ne constitue donc pas un test de bout en bout du RAG ni une preuve de disponibilité locale des microservices.
