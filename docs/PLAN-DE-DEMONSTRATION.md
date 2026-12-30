@@ -51,7 +51,7 @@ Créer / vérifier trois utilisateurs de démonstration distincts :
 
 L'e-mail de client.demo doit correspondre exactement à l'e-mail du client créé dans Customer-Service. Marquer l'adresse comme vérifiée dans Keycloak. Ne jamais utiliser un compte réel ou des données bancaires personnelles pour la démonstration. Voir infra/keycloak/README.md.
 
-Après authentification, récupérer les JWT localement. Ne pas committer, envoyer dans le chat ou capturer les valeurs des jetons.
+Après authentification, récupérer les JWT localement. Dans les outils développeur du navigateur, onglet Network, ouvrir la réponse de la requête POST vers le endpoint Keycloak /protocol/openid-connect/token et copier le champ access_token uniquement dans la session PowerShell locale. Répéter pour chaque profil, y compris no-role.demo. Ne pas committer, envoyer dans le chat ou capturer les valeurs des jetons. Le jeton expire ; se reconnecter pour en obtenir un nouveau si les tests retournent 401.
 
 ## 4. Créer les données de démonstration
 
@@ -82,6 +82,8 @@ Depuis la racine du dépôt :
 
 Le script teste notamment :
 - accès anonyme refusé (401) sur les services directs ;
+- rôles CLIENT / CONSEILLER contrôlés sur Credit-Service et Notification-Service ;
+- accès via API Gateway avec propagation du JWT ;
 - rôle CLIENT interdit d'énumérer les clients (403) ;
 - rôle CONSEILLER autorisé à consulter les clients ;
 - résolution du profil client par l'e-mail Keycloak vérifié ;
