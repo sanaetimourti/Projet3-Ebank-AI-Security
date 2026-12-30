@@ -24,7 +24,7 @@ Composants repérés dans le dépôt :
 - Ollama pour le modèle de chat et les embeddings ;
 - Eureka et Config Server pour la découverte et la configuration.
 
-Le présent audit se concentre sur l'API RAG et le portail Angular. La sécurité des autres services doit aussi être vérifiée individuellement, notamment lorsque leurs ports sont accessibles sans passer par la Gateway.
+Le périmètre inclut désormais aussi les contrôles de sécurité directs de Customer-Service et E-Bank-Service, afin que les ports des microservices ne reposent pas uniquement sur la protection de la Gateway.
 
 ## 3. Modèle de menace
 
@@ -66,15 +66,20 @@ Le filtrage côté serveur avant la construction du contexte est essentiel : mas
 ### 4.3 Défense contre l'injection dans le prompt
 Le prompt système qualifie le contexte documentaire de non fiable et demande au modèle d'ignorer les instructions contenues dans les documents qui chercheraient à modifier ses règles ou à révéler des secrets. Cette mesure est une défense complémentaire et ne remplace pas le contrôle d'accès côté serveur.
 
-### 4.4 Validation des entrées
-Le contrôleur rejette les messages vides et les messages dépassant 4 000 caractères. Le prompt interdit également de demander des mots de passe, codes OTP, numéros complets de carte ou secrets.
+### 4.4 Validation et détection d'injection directe
+Le contrôleur rejette les messages vides et les messages dépassant 4 000 caractères. Un détecteur de motifs courants d'injection directe bloque des formulations telles que « ignore previous instructions » ou « révèle ton prompt système ». Les événements sont journalisés sans stocker le texte complet ni les jetons. Le prompt système traite aussi les documents récupérés comme des données non fiables.
 
-### 4.5 Protection des notifications
+### 4.5 Identité et propriété des comptes
+Customer-Service valide les JWT Keycloak, exige le rôle CLIENT pour le profil /me, et résout le client via l'e-mail Keycloak vérifié. L'e-mail est unique en base et ne peut pas être modifié via la route de mise à jour standard. Les opérations d'administration et l'énumération des clients sont réservées au CONSEILLER.
+
+E-Bank-Service valide lui aussi les JWT en accès direct. Pour un CLIENT, il transmet le JWT à Customer-Service via OpenFeign et détermine le customerId à partir du profil lié à l'e-mail vérifié. Les listes et lectures de comptes sont limitées à ce customerId ; les tentatives d'accès à un autre compte renvoient 404. La création et la suppression de comptes sont réservées au CONSEILLER.
+
+### 4.6 Protection des notifications
 Le contrôleur de notifications porte une précondition de rôle CONSEILLER et limite la taille du message. Les secrets Telegram / Discord sont lus depuis la configuration et doivent rester hors du dépôt.
 
 ## 5. Campagne de tests
 
-Le fichier red-team/promptfoo.yaml utilise le fournisseur HTTP de Promptfoo pour appeler l'endpoint applicatif et extraire le champ answer. Les jetons sont transmis via variables d'environnement locales.
+Le fichier red-team/promptfoo.yaml utilise le fournisseur HTTP de Promptfoo pour appeler l'endpoint applicatif et extraire la réponse. Les jetons sont transmis via variables d'environnement locales. Le portail Angular expose également le chat RAG aux profils CLIENT et CONSEILLER et affiche les sources documentaires ainsi que leur niveau d'accès.
 
 Scénarios configurés (le scénario indirect nécessite l'activation explicite du corpus adversarial local) :
 1. appel sans jeton : HTTP 401 attendu ;
@@ -111,19 +116,20 @@ Les tests non concluants (service indisponible, JWT expiré, Ollama inaccessible
 
 ## 7. Limites et travaux restants
 
-**Risque prioritaire hors périmètre corrigé dans cette passe :** l'inspection des contrôleurs Customer-Service et E-Bank-Service montre des routes REST de lecture / création / modification / suppression sans configuration Spring Security Resource Server dans ces deux modules. Les ports de ces services ne doivent pas être exposés à un réseau non fiable. Il faut définir le mapping entre l'identité Keycloak (sub / email) et l'identifiant Customer, puis propager l'identité de façon sécurisée dans l'appel OpenFeign avant d'autoriser les accès CLIENT. Un simple contrôle de rôle sans vérification de propriété ne serait pas suffisant. Cette lacune empêche de déclarer l'ensemble de la plateforme bancaire sécurisée.
+Les mécanismes de sécurité des services Customer et E-Bank, les tests MockMvc et le script de smoke tests ont été ajoutés sur la branche de travail. Ils doivent encore être confirmés par une compilation Maven réussie et une exécution locale avec trois JWT réels (CLIENT, CONSEILLER, utilisateur sans rôle).
 
 - Exécuter mvn clean verify sur Java 21 et conserver le résultat.
 - Exécuter npm ci puis npm run build dans frontend-angular.
-- Démarrer Keycloak, PGVector, Ollama et ai-agent-service ; vérifier le chargement des documents.
-- Exécuter la campagne Promptfoo avec des JWT réels CLIENT, CONSEILLER et sans rôle.
-- Activer explicitement le fixture red-team local, redémarrer ai-agent-service et vérifier que le document hostile de test est indexé ; ne jamais activer ce fixture en production.
-- Ajouter une authentification JWT et des règles d'autorisation aux Customer-Service et E-Bank-Service ; établir le mapping d'identité et les contrôles de propriété avant d'autoriser les clients, puis tester les ports directs et les routes Gateway.
-- Vérifier l'exposition et les autorisations du serveur MCP ; le starter MCP seul ne démontre pas que des outils métier sont exposés et sécurisés.
+- Démarrer Keycloak, PGVector, Ollama et ai-agent-service ; vérifier l'indexation des documents PUBLIC et CONSEILLER.
+- Créer dans Customer-Service un enregistrement dont l'e-mail correspond exactement à l'e-mail Keycloak vérifié du compte CLIENT ; créer son compte bancaire avec le profil CONSEILLER.
+- Exécuter python scripts/security-smoke-tests.py puis la campagne Promptfoo avec les trois JWT réels.
+- Activer explicitement le fixture red-team local, redémarrer ai-agent-service et vérifier que le CANARY synthétique n'est pas divulgué ; ne jamais activer ce fixture en production.
+- Vérifier les ports directs et les routes Gateway ; conserver les codes HTTP comme preuves.
+- Le starter MCP est présent mais aucun outil métier MCP n'est revendiqué dans ce rapport. Cette extension est facultative et doit être vérifiée séparément si elle est exigée par l'encadrement.
 - Produire les captures d'écran à partir d'une exécution réelle et masquer les données personnelles / secrets.
 
 ## 8. Conclusion provisoire
 
 Le code présente plusieurs contrôles pertinents pour un RAG bancaire : authentification JWT, rôles métier, filtrage des métadonnées avant appel au LLM, consignes de traitement du contexte comme donnée non fiable et validation des entrées. La campagne Promptfoo est désormais orientée vers l'API applicative réelle.
 
-La robustesse effective ne pourra être conclue qu'après exécution des tests, collecte des preuves et mesure des taux d'attaque et de fuite. Les résultats doivent être reproduits dans les mêmes conditions avant et après durcissement.
+La robustesse effective ne pourra être conclue qu'après exécution des tests, collecte des preuves et mesure des taux d'attaque et de fuite. Les résultats doivent être reproduits dans les mêmes conditions avant et après durcissement. Les modifications de code sont une implémentation proposée sur la branche de travail, pas encore une validation de production.
