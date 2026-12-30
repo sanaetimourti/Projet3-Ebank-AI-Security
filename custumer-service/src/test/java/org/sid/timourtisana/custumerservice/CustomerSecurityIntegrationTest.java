@@ -54,6 +54,15 @@ class CustomerSecurityIntegrationTest {
     }
 
     @Test
+    void clientWithUnverifiedEmailCannotResolveCustomerProfile() throws Exception {
+        mvc.perform(get("/api/customers/me").with(jwt()
+                .jwt(token -> token.claim("email", "client@example.com")
+                                   .claim("email_verified", false))
+                .authorities(new SimpleGrantedAuthority("ROLE_CLIENT"))))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
     void advisorCanEnumerateCustomers() throws Exception {
         when(customerService.findAll()).thenReturn(List.of(new Customer("Client Demo", "client@example.com")));
         mvc.perform(get("/api/customers").with(jwt()
