@@ -196,7 +196,7 @@ class AppComponent {
       this.error = 'Connexion Keycloak impossible : ' + (e?.message || String(e));
     }
   }
-  logout() { keycloak.logout({redirectUri: window.location.origin}); }
+  logout() { keycloak.logout({redirectUri: window.location.origin + '/'}); }
   private headers() { return new HttpHeaders({Authorization: 'Bearer ' + (keycloak.token || '')}); }
   private async request<T>(method:'get'|'post', url:string, body?:any):Promise<T> {
     await keycloak.updateToken(30);
