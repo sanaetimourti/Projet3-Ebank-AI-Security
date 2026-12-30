@@ -4,8 +4,14 @@
   "displayName": "E-Bank",
   "roles": {
     "realm": [
-      { "name": "CLIENT", "description": "Client E-Bank" },
-      { "name": "CONSEILLER", "description": "Conseiller crédit" }
+      {
+        "name": "CLIENT",
+        "description": "Client E-Bank"
+      },
+      {
+        "name": "CONSEILLER",
+        "description": "Conseiller crédit"
+      }
     ]
   },
   "clients": [
@@ -16,10 +22,16 @@
       "publicClient": true,
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
-      "redirectUris": ["http://localhost:4200/*"],
-      "webOrigins": ["http://localhost:4200"],
+      "redirectUris": [
+        "http://localhost:4200/*"
+      ],
+      "webOrigins": [
+        "http://localhost:4200"
+      ],
       "protocol": "openid-connect",
-      "attributes": { "pkce.code.challenge.method": "S256" }
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
     }
   ],
   "users": [
@@ -30,8 +42,9 @@
       "emailVerified": true,
       "firstName": "Client",
       "lastName": "Demo",
-      "credentials": [{ "type": "password", "value": "Client123!", "temporary": false }],
-      "realmRoles": ["CLIENT"]
+      "realmRoles": [
+        "CLIENT"
+      ]
     },
     {
       "username": "conseiller.demo",
@@ -40,8 +53,18 @@
       "emailVerified": true,
       "firstName": "Conseiller",
       "lastName": "Demo",
-      "credentials": [{ "type": "password", "value": "Conseiller123!", "temporary": false }],
-      "realmRoles": ["CONSEILLER"]
+      "realmRoles": [
+        "CONSEILLER"
+      ]
+    },
+    {
+      "username": "no-role.demo",
+      "enabled": true,
+      "email": "no-role@example.test",
+      "emailVerified": true,
+      "firstName": "No",
+      "lastName": "Role",
+      "realmRoles": []
     }
   ]
 }
