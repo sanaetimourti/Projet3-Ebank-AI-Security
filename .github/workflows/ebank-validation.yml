@@ -1,14 +1,10 @@
 name: E-Bank full validation
 
 on:
-  push:
-    branches:
-      - main
-      - "feature/**"
-      - "work/**"
   pull_request:
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -48,3 +44,17 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Build Angular
         run: npm run build
+
+  repository-hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check smoke-test script syntax
+        run: python -m py_compile scripts/security-smoke-tests.py
+      - name: Validate Docker Compose configuration
+        env:
+          KEYCLOAK_ADMIN_PASSWORD: ci-only-placeholder
+        run: docker compose -f docker-compose.credit.yml config --quiet
