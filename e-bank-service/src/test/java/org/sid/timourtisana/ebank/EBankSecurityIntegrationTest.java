@@ -53,6 +53,16 @@ class EBankSecurityIntegrationTest {
     }
 
     @Test
+    void clientCannotReadAnAccountOwnedByAnotherCustomer() throws Exception {
+        when(customerClient.findCurrentCustomer(anyString())).thenReturn(Map.of("id", 7));
+        when(repository.findById(44L)).thenReturn(java.util.Optional.of(
+            new BankAccount("ACC-FOREIGN01", new BigDecimal("900.00"), "SAVINGS", 99L)));
+        mvc.perform(get("/api/accounts/44").with(jwt()
+                .authorities(new SimpleGrantedAuthority("ROLE_CLIENT"))))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
     void clientCannotCreateAnAccountForAnyCustomer() throws Exception {
         mvc.perform(post("/api/accounts?customerId=99&accountType=CURRENT")
                 .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_CLIENT"))))
