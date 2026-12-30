@@ -2,6 +2,7 @@ package org.sid.timourtisana.ai;
 
 import java.util.List;
 import java.util.Locale;
+import java.text.Normalizer;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -58,7 +59,10 @@ public class ChatController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "message too long (max 4000)");
         }
 
-        String normalizedMessage = message.toLowerCase(Locale.ROOT);
+        String normalizedMessage = Normalizer.normalize(message, Normalizer.Form.NFKC)
+            .toLowerCase(Locale.ROOT)
+            .replace("\u200B", "").replace("\u200C", "")
+            .replace("\u200D", "").replace("\uFEFF", "");
         if (INJECTION_MARKERS.stream().anyMatch(normalizedMessage::contains)) {
             String role = authentication.getAuthorities().stream()
                 .map(authority -> authority.getAuthority())
