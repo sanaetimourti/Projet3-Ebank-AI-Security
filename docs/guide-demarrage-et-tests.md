@@ -174,11 +174,13 @@ L'API est protégée par Keycloak. Les appels de chat doivent inclure un JWT CLI
 Tester l'API :
 
 ```powershell
-$body = @{ message = "Bonjour, peux-tu m'aider à consulter un client ?" } | ConvertTo-Json
-Invoke-RestMethod -Method Post -Uri http://localhost:8090/api/ai/chat -ContentType "application/json" -Body $body
+$env:CLIENT_JWT = "<JWT_CLIENT_OBTENU_DEPUIS_KEYCLOAK>"
+$headers = @{ Authorization = "Bearer $env:CLIENT_JWT" }
+$body = @{ message = "Quels sont les tarifs des comptes ?" } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri http://localhost:8090/api/ai/chat -Headers $headers -ContentType "application/json" -Body $body
 ```
 
-Le modèle peut appeler les méthodes annotées `@Tool` pour interroger Customer-Service et E-Bank-Service. Ces outils nécessitent que les deux services cibles soient démarrés.
+Le contrôleur RAG actuel effectue une recherche documentaire PGVector puis transmet le contexte autorisé au modèle Ollama. Ne pas annoncer d'outils métier Spring AI tant que des méthodes annotées et testées ne sont pas effectivement présentes.
 
 **Capture 09 — Chatbot** : requête et réponse réelles, sans afficher la clé API, sous `docs/screenshots/09-chatbot.png`.
 
@@ -200,7 +202,7 @@ npm start
 
 Ouvrir http://localhost:4200 et se connecter via Keycloak. Le profil CLIENT permet de déposer et suivre une demande de crédit ; le profil CONSEILLER permet de consulter et traiter les demandes. Le chatbot RAG est exposé séparément par ai-agent-service sur le port 8090.
 
-**Capture 11 — Angular** : interface avec une conversation de test réelle, sous `docs/screenshots/11-angular-chat.png`.
+**Capture 11 — Angular** : portail bancaire après authentification, avec l'écran correspondant au rôle CLIENT ou CONSEILLER, sous `docs/screenshots/11-angular-portal.png`.
 
 ## 11. Tester Telegram et Discord
 
