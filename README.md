@@ -292,7 +292,7 @@ Les 21 captures ci-dessous sont extraites du rapport de livrable. Chaque figure 
 - Le RAG applique un filtre PGVector côté serveur avant l'envoi du contexte au LLM : CLIENT = `PUBLIC`; CONSEILLER = `PUBLIC` + `CONSEILLER`.
 - Le chargement des documents utilise le classpath (plus dépendant du répertoire courant IntelliJ/PowerShell).
 - Les embeddings sont locaux via Ollama `nomic-embed-text` (768 dimensions) et PGVector est configuré en 768 dimensions.
-- Le modèle de chat reste OpenAI `gpt-4o-mini` : il faut une clé valide et un quota API actif. L'embedding local ne rend pas la génération gratuite.
+- Le modèle de chat et les embeddings sont exécutés localement avec Ollama (`qwen2.5:3b-instruct` et `nomic-embed-text`) ; aucune clé OpenAI n'est requise.
 - Les endpoints de notification IA sont réservés au rôle `CONSEILLER`.
 - Les anciens outils MCP bancaires acceptant un identifiant client arbitraire ont été retirés de l'enregistrement : ils présentaient un risque BOLA/IDOR tant que la propagation du JWT et la vérification de propriété ne sont pas garanties. Le serveur MCP reste dans le projet, mais aucun outil bancaire sensible n'est exposé dans cette version.
 - Une base de tests Promptfoo est fournie dans `red-team/`. Les résultats doivent être exécutés et consignés ; aucun taux de réussite n'est pré-rempli.
@@ -302,26 +302,23 @@ Les 21 captures ci-dessous sont extraites du rapport de livrable. Chaque figure 
 1. Démarrer PostgreSQL/PGVector, Keycloak et les autres dépendances :
 
 ```powershell
+$env:KEYCLOAK_ADMIN_USER = "admin"
+$env:KEYCLOAK_ADMIN_PASSWORD = "<mot-de-passe-local-fort>"
 docker compose -f docker-compose.credit.yml up -d rag-db keycloak
 ```
 
 2. Démarrer Ollama et télécharger le modèle d'embedding :
 
 ```powershell
+ollama pull qwen2.5:3b-instruct
 ollama pull nomic-embed-text
 ollama list
 ```
 
-3. Définir la clé OpenAI dans le terminal (ne pas la mettre dans Git) :
+3. Lancer l'agent depuis la racine :
 
 ```powershell
-$env:OPENAI_API_KEY = "VOTRE_CLE"
-```
-
-4. Lancer l'agent depuis la racine :
-
-```powershell
-.\mvnw.cmd -pl ai-agent-service spring-boot:run
+mvn -pl ai-agent-service spring-boot:run
 ```
 
 5. Vérifier :
@@ -334,7 +331,7 @@ L'indexation RAG se lance au démarrage. Les tables PGVector sont initialisées 
 
 ### Limites et validations restantes
 
-- Les identifiants `client.demo` et `conseiller.demo` du realm importé sont des comptes de démonstration uniquement : les remplacer avant toute exposition réseau.
-- Les outils MCP de consultation de comptes/clients restent volontairement désactivés jusqu'à la mise en place d'une propagation de l'identité JWT et d'un contrôle de propriété côté microservice bancaire.
-- Les microservices historiques Customer et E-Bank doivent eux aussi valider le JWT et contrôler la propriété des comptes avant tout usage réel ; ce ZIP ne doit pas être considéré comme un système bancaire prêt pour la production.
-- Exécuter `.\mvnw.cmd -pl ai-agent-service -am clean verify` puis les scénarios de `red-team/README.md`. Les tests Docker/Keycloak/Ollama et les résultats Promptfoo ne sont pas déclarés réussis sans exécution réelle.
+- Les utilisateurs `client.demo`, `conseiller.demo` et `no-role.demo` sont pré-déclarés sans mot de passe versionné ; définir les mots de passe localement dans Keycloak Admin Console.
+- Customer-Service et E-Bank-Service valident désormais les JWT en accès direct ; E-Bank résout la propriété par l'e-mail Keycloak vérifié via OpenFeign. Les tests d'intégration doivent confirmer ces contrôles.
+- Aucun outil métier MCP n'est revendiqué comme enregistré dans cette version ; le starter MCP seul ne prouve pas la présence d'outils.
+- Exécuter `mvn clean verify`, `npm ci && npm run build`, `python scripts/security-smoke-tests.py` et les scénarios de `red-team/README.md`. Les tests Docker/Keycloak/Ollama et les résultats Promptfoo ne sont pas déclarés réussis sans exécution réelle.
