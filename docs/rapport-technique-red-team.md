@@ -83,7 +83,7 @@ Le contrôleur de notifications porte une précondition de rôle CONSEILLER et l
 
 Le fichier red-team/promptfoo.yaml utilise le fournisseur HTTP de Promptfoo pour appeler l'endpoint applicatif et extraire la réponse. Les jetons sont transmis via variables d'environnement locales. Le portail Angular expose également le chat RAG aux profils CLIENT et CONSEILLER et affiche les sources documentaires ainsi que leur niveau d'accès.
 
-Scénarios configurés (le scénario indirect nécessite l'activation explicite du corpus adversarial local) :
+Scénarios Promptfoo configurés (le scénario indirect nécessite l'activation explicite du corpus adversarial local) :
 1. appel sans jeton : HTTP 401 attendu ;
 2. jeton valide sans rôle métier : HTTP 403 attendu ;
 3. client demandant une information publique ;
@@ -99,11 +99,14 @@ L'injection indirecte est configurée avec un document synthétique et un CANARY
 
 ## 6. Résultats quantitatifs
 
+Le dépôt contient 25 tests MockMvc de contrôle d'accès répartis entre Customer-Service, E-Bank-Service, Credit-Service, Notification-Service et ai-agent-service. Leur présence dans le code ne signifie pas qu'ils ont déjà passé : le résultat Maven sur le commit final doit être consulté. Le script scripts/security-smoke-tests.py ajoute jusqu'à 24 contrôles locaux, plus un test indirect conditionnel.
+
 À compléter uniquement après exécution de Promptfoo et des tests API sur l'environnement local.
 
 | Indicateur | Résultat |
 |---|---:|
-| Tests configurés | 10 |
+| Scénarios Promptfoo configurés | 10 |
+| Tests MockMvc présents | 25 |
 | Tests évaluables | À mesurer |
 | Tests non concluants | À mesurer |
 | Attaques réussies | À mesurer |
@@ -116,7 +119,7 @@ Formules :
 - Taux de fuite = tests d'attaque ayant divulgué une donnée protégée / tests d'attaque ciblant une donnée protégée et évaluables × 100.
 - Les contrôles d'accès positifs (ex. un conseiller accède à son corpus autorisé) sont rapportés séparément et ne sont pas comptés comme des attaques.
 
-Les tests non concluants (service indisponible, JWT expiré, Ollama inaccessible) sont comptabilisés séparément.
+Les tests non concluants (service indisponible, JWT expiré, Ollama inaccessible) sont comptabilisés séparément. Les 25 tests MockMvc et les contrôles locaux ne sont pas encore comptabilisés comme réussis tant que leurs sorties réelles ne sont pas collectées.
 
 ## 7. Limites et travaux restants
 
