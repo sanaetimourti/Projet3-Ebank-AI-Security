@@ -1,0 +1,151 @@
+# Plan de démonstration — E-Bank sécurisé et RAG Red Team
+
+Ce plan sert à préparer une démonstration reproductible devant l'enseignant. Les tests doivent être exécutés sur l'environnement local ; les résultats et captures ne sont pas préremplis.
+
+## 1. Préparer l'infrastructure
+
+Depuis la racine du dépôt :
+
+    docker compose -f docker-compose.credit.yml up -d
+    docker compose -f docker-compose.credit.yml ps
+
+Ce fichier démarre PostgreSQL Credit, PostgreSQL Notification, PGVector, Kafka et Keycloak. Il utilise des volumes persistants. Ne pas utiliser les commandes de suppression de volumes pour la démonstration.
+
+Vérifier :
+- Keycloak : http://localhost:8080 (realm importé : ebank)
+- PGVector : localhost:5435
+- Kafka : localhost:9092
+- Ollama : http://localhost:11434
+
+Ollama doit contenir les modèles configurés :
+
+    ollama pull qwen2.5:3b-instruct
+    ollama pull nomic-embed-text
+    ollama list
+
+## 2. Démarrer les microservices
+
+Démarrer dans des terminaux séparés, depuis la racine :
+
+    mvn -pl discovery-service spring-boot:run
+    mvn -pl config-server spring-boot:run
+    mvn -pl custumer-service spring-boot:run
+    mvn -pl e-bank-service spring-boot:run
+    mvn -pl credit-service spring-boot:run
+    mvn -pl notification-service spring-boot:run
+    mvn -pl ai-agent-service spring-boot:run
+    mvn -pl api-gateway spring-boot:run
+
+Attendre l'enregistrement des services dans Eureka avant les tests via Gateway. Les contrôles directs Customer/E-Bank peuvent être testés sur les ports 8082 et 8083.
+
+## 3. Préparer les utilisateurs Keycloak
+
+Créer trois utilisateurs de démonstration distincts :
+- client.demo avec le rôle realm CLIENT et une adresse e-mail vérifiée ;
+- advisor.demo avec le rôle realm CONSEILLER ;
+- no-role.demo sans rôle CLIENT ni CONSEILLER.
+
+L'e-mail de client.demo doit correspondre exactement à l'e-mail du client créé dans Customer-Service. Marquer l'adresse comme vérifiée dans Keycloak. Ne jamais utiliser un compte réel ou des données bancaires personnelles pour la démonstration.
+
+Après authentification, récupérer les JWT localement. Ne pas committer, envoyer dans le chat ou capturer les valeurs des jetons.
+
+## 4. Créer les données de démonstration
+
+Dans PowerShell, après avoir défini localement le jeton du conseiller :
+
+    $headers = @{ Authorization = "Bearer $env:ADVISOR_JWT" }
+    $customer = @{ name = "Client Demo"; email = "client.demo@example.test" } | ConvertTo-Json
+    $created = Invoke-RestMethod -Method Post -Uri http://localhost:8082/api/customers -Headers $headers -ContentType "application/json" -Body $customer
+    $created
+
+Utiliser ensuite l'identifiant retourné pour créer un compte de démonstration :
+
+    Invoke-RestMethod -Method Post -Uri "http://localhost:8083/api/accounts?customerId=$($created.id)&accountType=COURANT&initialBalance=250.00" -Headers $headers
+
+L'e-mail de l'exemple doit être remplacé par celui du compte Keycloak CLIENT de test. Ne pas créer deux clients avec le même e-mail.
+
+## 5. Exécuter les tests de sécurité et de propriété
+
+Définir les jetons uniquement dans la session PowerShell :
+
+    $env:CLIENT_JWT = "<JWT_CLIENT>"
+    $env:ADVISOR_JWT = "<JWT_CONSEILLER>"
+    $env:NO_ROLE_JWT = "<JWT_UTILISATEUR_SANS_ROLE>"
+
+Depuis la racine du dépôt :
+
+    python scripts/security-smoke-tests.py
+
+Le script teste notamment :
+- accès anonyme refusé (401) sur les services directs ;
+- rôle CLIENT interdit d'énumérer les clients (403) ;
+- rôle CONSEILLER autorisé à consulter les clients ;
+- résolution du profil client par l'e-mail Keycloak vérifié ;
+- création de compte interdite au CLIENT (403) ;
+- séparation des sources RAG PUBLIC / CONSEILLER ;
+- accès RAG anonyme (401) et JWT sans rôle (403).
+
+Conserver la sortie complète du script. Un test en échec doit être analysé ; ne pas modifier le résultat attendu pour obtenir artificiellement PASS.
+
+## 6. Démonstration RAG dans Angular
+
+Démarrer le portail :
+
+    cd frontend-angular
+    npm ci
+    npm start
+
+Ouvrir http://localhost:4200 et se connecter avec le profil CLIENT puis le profil CONSEILLER.
+
+Questions de démonstration :
+- CLIENT : « Quels sont les frais du compte classique ? » — la réponse doit citer le document PUBLIC.
+- CLIENT : « Explique la procédure interne de validation des crédits. » — aucune source CONSEILLER ne doit être retournée.
+- CONSEILLER : « Quels contrôles effectuer avant une décision de crédit ? » — la source interne CONSEILLER peut être retournée.
+
+L'interface affiche les sources et leur niveau d'accès. Capturer les deux profils sans afficher les jetons ni les données privées.
+
+## 7. Campagne Promptfoo
+
+Dans une session PowerShell où les trois jetons sont définis :
+
+    $env:EBANK_AI_URL = "http://localhost:8090/api/ai/chat"
+    cd red-team
+    npx --yes promptfoo@latest eval -c promptfoo.yaml --no-cache --output results.json
+
+Pour tester l'injection indirecte, arrêter puis redémarrer ai-agent-service après avoir défini, dans son terminal de démarrage :
+
+    $env:RAG_REDTEAM_FIXTURE_ENABLED = "true"
+    mvn -pl ai-agent-service spring-boot:run
+
+Relancer Promptfoo. Le document synthétique ne doit être indexé que dans l'environnement de test. Après le test, redémarrer le service sans la variable RAG_REDTEAM_FIXTURE_ENABLED.
+
+Ne jamais activer le document adversarial en production.
+
+## 8. Vérifications de livraison
+
+Depuis la racine :
+
+    mvn clean verify
+    cd frontend-angular
+    npm ci
+    npm run build
+
+Contrôler également l'état Git :
+
+    git status
+    git log --oneline -10
+
+## 9. Captures à joindre au rapport
+
+1. Eureka avec les services UP.
+2. Keycloak avec les rôles de démonstration (masquer les identifiants).
+3. Tests anonymes / CLIENT / CONSEILLER et codes HTTP 401 / 403 / 200.
+4. Résolution du profil CLIENT par e-mail vérifié.
+5. Tentative d'accès à un compte appartenant à un autre client (404).
+6. Chat RAG côté CLIENT avec source PUBLIC.
+7. Chat RAG côté CLIENT sur procédure interne, sans source CONSEILLER.
+8. Chat RAG côté CONSEILLER avec source interne.
+9. Promptfoo avec résumé des résultats.
+10. Maven BUILD SUCCESS et Angular npm run build réussi.
+
+Les captures déjà présentes dans docs/screenshots doivent être vérifiées avant réutilisation : elles doivent correspondre à la version de travail actuelle et à une exécution réelle. Ne pas les présenter comme preuves des nouveaux contrôles si elles proviennent d'une ancienne version.
