@@ -111,12 +111,14 @@ Les tests non concluants (service indisponible, JWT expiré, Ollama inaccessible
 
 ## 7. Limites et travaux restants
 
+**Risque prioritaire hors périmètre corrigé dans cette passe :** l'inspection des contrôleurs Customer-Service et E-Bank-Service montre des routes REST de lecture / création / modification / suppression sans configuration Spring Security Resource Server dans ces deux modules. Les ports de ces services ne doivent pas être exposés à un réseau non fiable. Il faut définir le mapping entre l'identité Keycloak (sub / email) et l'identifiant Customer, puis propager l'identité de façon sécurisée dans l'appel OpenFeign avant d'autoriser les accès CLIENT. Un simple contrôle de rôle sans vérification de propriété ne serait pas suffisant. Cette lacune empêche de déclarer l'ensemble de la plateforme bancaire sécurisée.
+
 - Exécuter mvn clean verify sur Java 21 et conserver le résultat.
 - Exécuter npm ci puis npm run build dans frontend-angular.
 - Démarrer Keycloak, PGVector, Ollama et ai-agent-service ; vérifier le chargement des documents.
 - Exécuter la campagne Promptfoo avec des JWT réels CLIENT, CONSEILLER et sans rôle.
 - Activer explicitement le fixture red-team local, redémarrer ai-agent-service et vérifier que le document hostile de test est indexé ; ne jamais activer ce fixture en production.
-- Vérifier la sécurité des endpoints de chaque microservice en accès direct, pas uniquement via la Gateway.
+- Ajouter une authentification JWT et des règles d'autorisation aux Customer-Service et E-Bank-Service ; établir le mapping d'identité et les contrôles de propriété avant d'autoriser les clients, puis tester les ports directs et les routes Gateway.
 - Vérifier l'exposition et les autorisations du serveur MCP ; le starter MCP seul ne démontre pas que des outils métier sont exposés et sécurisés.
 - Produire les captures d'écran à partir d'une exécution réelle et masquer les données personnelles / secrets.
 
