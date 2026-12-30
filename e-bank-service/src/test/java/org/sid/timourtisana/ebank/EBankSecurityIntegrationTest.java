@@ -1,6 +1,8 @@
 package org.sid.timourtisana.ebank;
 
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -75,6 +77,17 @@ class EBankSecurityIntegrationTest {
         mvc.perform(get("/api/accounts/customer/99").with(jwt()
                 .authorities(new SimpleGrantedAuthority("ROLE_CLIENT"))))
             .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void advisorCanCreateAnAccountOnlyForAnExistingCustomer() throws Exception {
+        when(customerClient.findCustomerById(eq(7L), anyString())).thenReturn(Map.of("id", 7));
+        when(repository.save(any(BankAccount.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        mvc.perform(post("/api/accounts?customerId=7&accountType=CURRENT&initialBalance=250.00")
+                .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_CONSEILLER"))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.customerId").value(7));
+        verify(customerClient).findCustomerById(eq(7L), anyString());
     }
 
     @Test
