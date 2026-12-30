@@ -64,11 +64,27 @@ foreach($model in @('qwen2.5:3b-instruct','nomic-embed-text:latest')){
   if($modelNames -notcontains $model){Write-Host "Installation du modèle $model..." -ForegroundColor Yellow; ollama pull $model}
 }
 
-Write-Host '[3/6] Build Maven (backend)' -ForegroundColor Cyan
+Write-Host '[3/6] Libération des JAR puis build Maven' -ForegroundColor Cyan
 if(!$SkipBuild){
+  # Les JAR ne peuvent pas être remplacés si un ancien service Java les utilise.
+  $jarNames=@('discovery-service-1.0.0-SNAPSHOT.jar','credit-service-1.0.0-SNAPSHOT.jar','notification-service-1.0.0-SNAPSHOT.jar','ai-agent-service-1.0.0-SNAPSHOT.jar','api-gateway-1.0.0-SNAPSHOT.jar')
+  $javaProcesses=Get-CimInstance Win32_Process -Filter "Name='java.exe' OR Name='javaw.exe'" -ErrorAction SilentlyContinue
+  foreach($proc in $javaProcesses){
+    if($proc.CommandLine -and ($jarNames | Where-Object {$proc.CommandLine.Contains($_)})){
+      Write-Host "Arrêt de l'ancien service utilisant un JAR du projet (PID $($proc.ProcessId))..." -ForegroundColor Yellow
+      Stop-Process -Id $proc.ProcessId -Force -ErrorAction SilentlyContinue
+    }
+  }
+  Start-Sleep -Seconds 3
+  # Nettoie uniquement les artefacts Maven générés; aucune donnée Docker n'est touchée.
+  foreach($module in @('discovery-service','credit-service','notification-service','ai-agent-service','api-gateway')){
+    $target=Join-Path $Root "$module\target"
+    $original=Join-Path $target "$($module)-1.0.0-SNAPSHOT.jar.original"
+    if(Test-Path $original){Remove-Item -LiteralPath $original -Force -ErrorAction SilentlyContinue}
+  }
   $env:MAVEN_OPTS='-Xms64m -Xmx512m -XX:+UseSerialGC -XX:MaxMetaspaceSize=192m'
-  & (Join-Path $Root 'mvnw.cmd') -pl discovery-service,credit-service,notification-service,ai-agent-service,api-gateway -am -DskipTests package
-  if($LASTEXITCODE -ne 0){throw 'Build Maven échoué. Aucun service ne sera annoncé comme prêt.'}
+  & (Join-Path $Root 'mvnw.cmd') -pl discovery-service,credit-service,notification-service,ai-agent-service,api-gateway -am clean package -DskipTests
+  if($LASTEXITCODE -ne 0){throw 'Build Maven échoué. Consultez les logs Maven; les données Docker sont conservées.'}
 }
 
 Write-Host '[4/6] Configuration Keycloak' -ForegroundColor Cyan
