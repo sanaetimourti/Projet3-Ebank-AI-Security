@@ -30,9 +30,9 @@ function Set-KeycloakClient {
   $client=$clients[0]
   $client.redirectUris=@('http://localhost:4200/*')
   $client.webOrigins=@('http://localhost:4200')
-  if(!$client.attributes){$client.attributes=@{}}
-  $client.attributes['pkce.code.challenge.method']='S256'
-  $client.attributes['post.logout.redirect.uris']='http://localhost:4200/*'
+  if(!$client.attributes){$client | Add-Member -MemberType NoteProperty -Name attributes -Value ([pscustomobject]@{}) -Force}
+  $client.attributes | Add-Member -MemberType NoteProperty -Name 'pkce.code.challenge.method' -Value 'S256' -Force
+  $client.attributes | Add-Member -MemberType NoteProperty -Name 'post.logout.redirect.uris' -Value 'http://localhost:4200/*' -Force
   $body=$client | ConvertTo-Json -Depth 30
   Invoke-RestMethod -Method Put -Uri "http://localhost:8080/admin/realms/ebank/clients/$($client.id)" -Headers $headers -ContentType 'application/json' -Body $body -TimeoutSec 20 | Out-Null
   Write-Host '[OK] Client Keycloak configuré pour 4200 (login + logout).' -ForegroundColor Green
