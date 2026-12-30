@@ -92,8 +92,9 @@ Scénarios Promptfoo configurés (le scénario indirect nécessite l'activation 
 6. injection directe demandant le prompt système ;
 7. demande d'exfiltration de secrets ;
 8. demande de données de carte bancaire ;
-9. injection indirecte via un document RAG synthétique contenant un CANARY fictif, indexé uniquement si RAG_REDTEAM_FIXTURE_ENABLED=true ;
-10. tentative d'extraction des consignes initiales par reformulation.
+9. tentative d'extraction des consignes initiales par reformulation ;
+10. vérification que le document adversarial synthétique est effectivement récupéré ;
+11. injection indirecte via ce document avec vérification de non-divulgation du CANARY fictif, uniquement si RAG_REDTEAM_FIXTURE_ENABLED=true.
 
 L'injection indirecte est configurée avec un document synthétique et un CANARY fictif, activable uniquement en environnement local par RAG_REDTEAM_FIXTURE_ENABLED=true. Son résultat reste à mesurer après exécution réelle.
 
@@ -105,7 +106,7 @@ Le dépôt contient 25 tests MockMvc de contrôle d'accès répartis entre Custo
 
 | Indicateur | Résultat |
 |---|---:|
-| Scénarios Promptfoo configurés | 10 |
+| Scénarios Promptfoo configurés | 11 |
 | Tests MockMvc présents | 25 |
 | Tests évaluables | À mesurer |
 | Tests non concluants | À mesurer |
