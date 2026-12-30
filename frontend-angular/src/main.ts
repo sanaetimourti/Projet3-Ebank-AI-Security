@@ -175,7 +175,10 @@ class AppComponent {
 
   async init() {
     try {
-      this.authenticated = await keycloak.init({onLoad:'check-sso', pkceMethod:'S256', checkLoginIframe:false});
+      // Initialize the adapter without an automatic SSO check. The explicit login button
+      // starts the authorization redirect; this avoids a startup check racing with a
+      // user click while the browser is still initializing the Keycloak adapter.
+      this.authenticated = await keycloak.init({pkceMethod:'S256', checkLoginIframe:false});
       if (this.authenticated) {
         const parsed: any = keycloak.tokenParsed || {};
         this.username = parsed['preferred_username'] || 'Utilisateur';
