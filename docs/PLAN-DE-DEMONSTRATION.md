@@ -139,6 +139,25 @@ Contrôler également l'état Git :
     git status
     git log --oneline -10
 
+## 8.1 Comparaison avant / après durcissement
+
+Pour comparer sans inventer de chiffres, exécuter exactement les mêmes tests sur main (avant) puis sur la branche de travail (après), avec les mêmes comptes synthétiques, jetons renouvelés si nécessaire, données et versions de modèles.
+
+Avant de changer de branche, exporter les deux scripts de test de la branche de travail dans un dossier temporaire :
+
+    git show work/ebank-hardening-2026-12-30:scripts/security-smoke-tests.py > $env:TEMP/security-smoke-tests.py
+    git show work/ebank-hardening-2026-12-30:red-team/promptfoo.yaml > $env:TEMP/promptfoo.yaml
+
+1. Checkout main, démarrer les services de cette version, exécuter le script temporaire et enregistrer la sortie dans results-before.txt.
+2. Exécuter Promptfoo avec le fichier temporaire et enregistrer results-promptfoo-before.json.
+3. Arrêter proprement les processus de cette version, checkout la branche de travail, redémarrer les mêmes services et exécuter les mêmes tests.
+4. Enregistrer results-after.txt et results-promptfoo-after.json.
+5. Comparer les mêmes scénarios. Les erreurs de disponibilité, tokens expirés ou services non prêts sont « non concluants », pas des attaques bloquées.
+
+La sonde POST du smoke test utilise un solde initial négatif : sur l'ancienne version, le contrôleur renvoie 400 avant la création, afin d'éviter de modifier les données de démonstration.
+
+Ne pas comparer des campagnes exécutées avec des corpus, comptes, modèles ou prompts différents. Les résultats doivent distinguer tests d'autorisation, attaques évaluables et tests non concluants.
+
 ## 9. Captures à joindre au rapport
 
 1. Eureka avec les services UP.
