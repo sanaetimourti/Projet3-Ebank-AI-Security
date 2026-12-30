@@ -18,8 +18,8 @@ function Start-Jar([string]$Name,[int]$Port,[string]$Jar,[string]$JvmArgs) {
   $path=Join-Path $Root $Jar
   if(!(Test-Path $path)){ throw "JAR introuvable: $path" }
   $out=Join-Path $LogDir "$Name.out.log"; $err=Join-Path $LogDir "$Name.err.log"
-  $args=$JvmArgs + ' -jar "' + $path + '"'
-  Start-Process -FilePath 'java' -ArgumentList $args -WorkingDirectory $Root -RedirectStandardOutput $out -RedirectStandardError $err -WindowStyle Hidden | Out-Null
+  $launchArgs=$JvmArgs + ' -jar "' + $path + '"'
+  Start-Process -FilePath 'java' -ArgumentList $launchArgs -WorkingDirectory $Root -RedirectStandardOutput $out -RedirectStandardError $err -WindowStyle Hidden | Out-Null
   Wait-Port $Port $Name 120
 }
 function Set-KeycloakClient {
