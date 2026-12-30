@@ -15,6 +15,8 @@ Plateforme bancaire pédagogique construite avec **Spring Boot, Spring Cloud, Sp
 - [API principales](#api-principales)
 - [Assistant IA et MCP](#assistant-ia-et-mcp)
 - [Validation](#validation)
+- [Modèle de menace](docs/MODELE-DE-MENACE.md)
+- [Plan de démonstration](docs/PLAN-DE-DEMONSTRATION.md)
 - [Captures du rapport](#captures-du-rapport)
 
 ## Fonctionnalités
