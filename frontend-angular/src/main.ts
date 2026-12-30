@@ -20,34 +20,34 @@ const API = 'http://localhost:8880';
   template: `
     <main class="shell">
       <header class="topbar">
-        <div><span class="eyebrow">E-BANK Â· SPRING CLOUD Â· KAFKA Â· MCP</span><h1>Gestion des crÃ©dits</h1>
-          <p>Portail sÃ©curisÃ© des clients et des conseillers.</p></div>
+        <div><span class="eyebrow">E-BANK · SPRING CLOUD · KAFKA · MCP</span><h1>Gestion des crédits</h1>
+          <p>Portail sécurisé des clients et des conseillers.</p></div>
         @if (authenticated) {
-          <div class="profile"><span>{{username}}</span><button class="secondary" (click)="logout()">DÃ©connexion</button></div>
+          <div class="profile"><span>{{username}}</span><button class="secondary" (click)="logout()">Déconnexion</button></div>
         } @else { <button (click)="login()">Se connecter</button> }
       </header>
 
       @if (authenticated) {
         @if (isClient) {
           <section class="panel">
-            <div class="section-title"><h2>Associer Telegram</h2><button class="secondary" (click)="generateTelegramCode()">GÃ©nÃ©rer un code</button></div>
+            <div class="section-title"><h2>Associer Telegram</h2><button class="secondary" (click)="generateTelegramCode()">Générer un code</button></div>
             @if (telegramCode) { <p class="success">Dans Telegram, envoyez <strong>/link {{telegramCode}}</strong> au bot dans les 10 minutes.</p> }
-            <p class="muted">Le code est Ã  usage unique et lie votre compte Telegram Ã  votre identitÃ© E-Bank.</p>
+            <p class="muted">Le code est à usage unique et lie votre compte Telegram à votre identité E-Bank.</p>
           </section>
           <section class="panel">
-            <h2>Nouvelle demande de crÃ©dit</h2>
+            <h2>Nouvelle demande de crédit</h2>
             <form (ngSubmit)="submitCredit()">
               <label>Montant (MAD)<input type="number" name="amount" [(ngModel)]="amount" min="100" step="0.01" required></label>
-              <label>DurÃ©e (mois)<input type="number" name="duration" [(ngModel)]="duration" min="1" max="360" required></label>
-              <button type="submit" [disabled]="busy">Confirmer le dÃ©pÃ´t</button>
+              <label>Durée (mois)<input type="number" name="duration" [(ngModel)]="duration" min="1" max="360" required></label>
+              <button type="submit" [disabled]="busy">Confirmer le dépôt</button>
             </form>
-            @if (createdReference) { <p class="success">Demande enregistrÃ©e : <strong>{{createdReference}}</strong></p> }
+            @if (createdReference) { <p class="success">Demande enregistrée : <strong>{{createdReference}}</strong></p> }
           </section>
           <section class="panel">
             <div class="section-title"><h2>Mes demandes</h2><button class="secondary" (click)="loadMine()">Actualiser</button></div>
             @for (item of credits; track item.reference) {
               <article class="credit">
-                <div><strong>{{item.reference}}</strong><span>{{item.amount}} MAD Â· {{item.durationMonths}} mois</span></div>
+                <div><strong>{{item.reference}}</strong><span>{{item.amount}} MAD · {{item.durationMonths}} mois</span></div>
                 <span class="status" [class.accepted]="item.status==='ACCEPTED'" [class.rejected]="item.status==='REJECTED'">{{item.status}}</span>
                 @if (item.decisionReason) { <p>Motif : {{item.decisionReason}}</p> }
               </article>
@@ -56,7 +56,7 @@ const API = 'http://localhost:8880';
           <section class="panel">
             <div class="section-title"><h2>Notifications</h2><button class="secondary" (click)="loadNotifications()">Actualiser</button></div>
             @for (n of notifications; track n.eventId) { <article class="notice">{{n.message}} <small>{{n.createdAt}}</small></article> }
-            @empty { <p class="muted">Aucune notification reÃ§ue.</p> }
+            @empty { <p class="muted">Aucune notification reçue.</p> }
           </section>
         }
 
@@ -65,9 +65,9 @@ const API = 'http://localhost:8880';
             <h2>Tableau de bord conseiller</h2>
             <div class="stats">
               <div><strong>{{dashboard.pending}}</strong><span>En attente</span></div>
-              <div><strong>{{dashboard.accepted}}</strong><span>AcceptÃ©es</span></div>
-              <div><strong>{{dashboard.rejected}}</strong><span>RefusÃ©es</span></div>
-              <div><strong>{{dashboard.averageDecisionHours | number:'1.1-2'}} h</strong><span>DÃ©lai moyen</span></div>
+              <div><strong>{{dashboard.accepted}}</strong><span>Acceptées</span></div>
+              <div><strong>{{dashboard.rejected}}</strong><span>Refusées</span></div>
+              <div><strong>{{dashboard.averageDecisionHours | number:'1.1-2'}} h</strong><span>Délai moyen</span></div>
             </div>
             <div class="filters">
               <label>Du<input type="datetime-local" [(ngModel)]="from"></label>
@@ -76,10 +76,10 @@ const API = 'http://localhost:8880';
             </div>
           </section>
           <section class="panel">
-            <div class="section-title"><h2>Demandes Ã  traiter</h2><button class="secondary" (click)="loadAdvisor()">Actualiser</button></div>
+            <div class="section-title"><h2>Demandes à traiter</h2><button class="secondary" (click)="loadAdvisor()">Actualiser</button></div>
             @for (item of credits; track item.reference) {
               <article class="credit advisor">
-                <div><strong>{{item.reference}}</strong><span>{{item.ownerSubject}}</span><span>{{item.amount}} MAD Â· {{item.durationMonths}} mois Â· {{item.channel}}</span></div>
+                <div><strong>{{item.reference}}</strong><span>{{item.ownerSubject}}</span><span>{{item.amount}} MAD · {{item.durationMonths}} mois · {{item.channel}}</span></div>
                 <span class="status">{{item.status}}</span>
                 @if (item.status === 'PENDING') {
                   <div class="decision">
@@ -89,7 +89,7 @@ const API = 'http://localhost:8880';
                   </div>
                 } @else { <p>Motif : {{item.decisionReason}}</p> }
               </article>
-            } @empty { <p class="muted">Aucune demande sur cette pÃ©riode.</p> }
+            } @empty { <p class="muted">Aucune demande sur cette période.</p> }
           </section>
         }
         <section class="panel">
@@ -115,10 +115,10 @@ const API = 'http://localhost:8880';
           </form>
         </section>
       } @else {
-        <section class="welcome"><h2>Bienvenue sur E-Bank</h2><p>Connectez-vous avec Keycloak pour dÃ©poser ou traiter des demandes de crÃ©dit.</p><button (click)="login()">Connexion sÃ©curisÃ©e</button></section>
+        <section class="welcome"><h2>Bienvenue sur E-Bank</h2><p>Connectez-vous avec Keycloak pour déposer ou traiter des demandes de crédit.</p><button (click)="login()">Connexion sécurisée</button></section>
       }
       @if (error) { <p class="error">{{error}}</p> }
-      <footer>Projet pÃ©dagogique Â· Angular 19 Â· Spring Boot 3.4 Â· Keycloak</footer>
+      <footer>Projet pédagogique · Angular 19 · Spring Boot 3.4 · Keycloak</footer>
     </main>
   `,
   styles: [`
@@ -185,9 +185,17 @@ class AppComponent {
         if (this.isClient) { await this.loadMine(); await this.loadNotifications(); }
         if (this.isAdvisor) await this.loadAdvisor();
       }
-    } catch { this.error = 'Keycloak est indisponible. VÃ©rifiez le conteneur et le realm ebank.'; }
+    } catch { this.error = 'Keycloak est indisponible. Vérifiez le conteneur et le realm ebank.'; }
   }
-  login() { keycloak.login(); }
+  async login() {
+    this.error = '';
+    try {
+      await keycloak.login({ redirectUri: window.location.origin + '/' });
+    } catch (e: any) {
+      console.error('Keycloak login failed:', e);
+      this.error = 'Connexion Keycloak impossible : ' + (e?.message || String(e));
+    }
+  }
   logout() { keycloak.logout({redirectUri: window.location.origin}); }
   private headers() { return new HttpHeaders({Authorization: 'Bearer ' + (keycloak.token || '')}); }
   private async request<T>(method:'get'|'post', url:string, body?:any):Promise<T> {
@@ -229,14 +237,14 @@ class AppComponent {
   async generateTelegramCode() {
     this.error=''; this.telegramCode='';
     try { const result:any=await this.request('post','/credit-service/api/credits/telegram/link-code',{}); this.telegramCode=result.code; }
-    catch(e:any) { this.error=e?.error?.message || 'Impossible de gÃ©nÃ©rer le code Telegram.'; }
+    catch(e:any) { this.error=e?.error?.message || 'Impossible de générer le code Telegram.'; }
   }
   async submitCredit() {
     this.busy=true; this.error=''; this.createdReference='';
     try {
       const result:any=await this.request('post','/credit-service/api/credits',{amount:this.amount,durationMonths:this.duration});
       this.createdReference=result.reference; await this.loadMine();
-    } catch(e:any) { this.error=e?.error?.message || 'Le dÃ©pÃ´t a Ã©chouÃ©. VÃ©rifiez les services et votre rÃ´le CLIENT.'; }
+    } catch(e:any) { this.error=e?.error?.message || 'Le dépôt a échoué. Vérifiez les services et votre rôle CLIENT.'; }
     finally { this.busy=false; }
   }
   async loadMine() {
@@ -255,7 +263,7 @@ class AppComponent {
       const query=params.toString()?'?'+params.toString():'';
       this.credits=await this.request<any[]>('get','/credit-service/api/credits'+query);
       this.dashboard=await this.request<any>('get','/credit-service/api/credits/dashboard'+query);
-    } catch(e:any) { this.error=e?.error?.message || 'AccÃ¨s conseiller indisponible.'; }
+    } catch(e:any) { this.error=e?.error?.message || 'Accès conseiller indisponible.'; }
   }
   async decide(reference:string,decision:'ACCEPT'|'REJECT') {
     const reason=(this.reasons[reference]||'').trim();
@@ -263,7 +271,7 @@ class AppComponent {
     try {
       await this.request('post',`/credit-service/api/credits/${encodeURIComponent(reference)}/decision`,{decision,reason});
       this.error=''; await this.loadAdvisor();
-    } catch(e:any) { this.error=e?.error?.message || 'La dÃ©cision a Ã©chouÃ©.'; }
+    } catch(e:any) { this.error=e?.error?.message || 'La décision a échoué.'; }
   }
 }
 bootstrapApplication(AppComponent,{providers:[provideHttpClient()]})
