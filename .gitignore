@@ -28,3 +28,16 @@ npm-debug.log*
 # OS
 .DS_Store
 Thumbs.db
+
+# Runtime logs, crash dumps and obsolete local backups
+*.log
+hs_err_pid*
+replay_pid*
+*.backup
+*.bak
+
+# Angular / test outputs
+**/coverage/
+red-team/results*.json
+red-team/promptfoo-results/
+.promptfoo/
