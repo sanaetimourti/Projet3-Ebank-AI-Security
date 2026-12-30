@@ -23,10 +23,7 @@ public class BankingController {
     public Map<String, Object> customer(@PathVariable Long id,
             @RequestHeader("Authorization") String authorization) {
         return circuitBreakerFactory.create("customerService").run(
-            () -> {
-                // The downstream call keeps the authenticated advisor identity.
-                return customerClient.findCurrentCustomer(authorization);
-            },
+            () -> customerClient.findCustomerById(id, authorization),
             error -> Map.of("message", "Customer service temporarily unavailable"));
     }
 }
