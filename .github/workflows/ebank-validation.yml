@@ -1,9 +1,18 @@
 name: E-Bank full validation
+
 on:
   push:
-    branches: [ "feature/e-bank-credit" ]
+    branches:
+      - main
+      - "feature/**"
+      - "work/**"
   pull_request:
-    branches: [ "main" ]
+    branches:
+      - main
+
+permissions:
+  contents: read
+
 jobs:
   backend:
     runs-on: ubuntu-latest
@@ -13,10 +22,11 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: "21"
           cache: maven
       - name: Build and test all Maven modules
         run: mvn --batch-mode --no-transfer-progress clean verify
+
   frontend:
     runs-on: ubuntu-latest
     defaults:
@@ -27,10 +37,10 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: "22"
           cache: npm
-          cache-dependency-path: frontend-angular/package.json
+          cache-dependency-path: frontend-angular/package-lock.json
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Build Angular
         run: npm run build
