@@ -58,13 +58,19 @@ public class BankAccountController {
     @PreAuthorize("hasRole('CONSEILLER')")
     public BankAccount create(@RequestParam Long customerId,
                               @RequestParam String accountType,
-                              @RequestParam(defaultValue = "0.00") BigDecimal initialBalance) {
+                              @RequestParam(defaultValue = "0.00") BigDecimal initialBalance,
+                              Authentication authentication) {
         if (initialBalance.signum() < 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Initial balance cannot be negative");
         }
+        if (accountType == null || accountType.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Account type is required");
+        }
+        // Validate the target customer with Customer-Service before creating an account.
+        customerClient.findCustomerById(customerId, bearerToken(authentication));
         BankAccount account = new BankAccount(
             "ACC-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(),
-            initialBalance, accountType, customerId);
+            initialBalance, accountType.trim(), customerId);
         return repository.save(account);
     }
 
@@ -82,12 +88,15 @@ public class BankAccountController {
             .anyMatch(authority -> "ROLE_CONSEILLER".equals(authority.getAuthority()));
     }
 
-    private Long currentCustomerId(Authentication authentication) {
+    private String bearerToken(Authentication authentication) {
         if (!(authentication instanceof JwtAuthenticationToken jwtAuthentication)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "JWT authentication required");
         }
-        String bearer = "Bearer " + jwtAuthentication.getToken().getTokenValue();
-        Map<String, Object> customer = customerClient.findCurrentCustomer(bearer);
+        return "Bearer " + jwtAuthentication.getToken().getTokenValue();
+    }
+
+    private Long currentCustomerId(Authentication authentication) {
+        Map<String, Object> customer = customerClient.findCurrentCustomer(bearerToken(authentication));
         Object id = customer.get("id");
         if (!(id instanceof Number number)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No customer profile is linked to this identity");
