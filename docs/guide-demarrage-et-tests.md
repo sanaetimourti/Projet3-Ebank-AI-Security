@@ -229,9 +229,11 @@ $env:DISCORD_WEBHOOK_URL = "URL_DU_WEBHOOK"
 Redémarrer ai-agent-service après avoir défini ces variables, puis tester :
 
 ```powershell
+$env:ADVISOR_JWT = "<JWT_CONSEILLER_OBTENU_DEPUIS_KEYCLOAK>"
+$headers = @{ Authorization = "Bearer $env:ADVISOR_JWT" }
 $body = @{ message = "Test de notification depuis EBank" } | ConvertTo-Json
-Invoke-RestMethod -Method Post -Uri http://localhost:8090/api/notifications/telegram -ContentType "application/json" -Body $body
-Invoke-RestMethod -Method Post -Uri http://localhost:8090/api/notifications/discord -ContentType "application/json" -Body $body
+Invoke-RestMethod -Method Post -Uri http://localhost:8090/api/notifications/telegram -Headers $headers -ContentType "application/json" -Body $body
+Invoke-RestMethod -Method Post -Uri http://localhost:8090/api/notifications/discord -Headers $headers -ContentType "application/json" -Body $body
 ```
 
 Les tokens et URL de webhook sont des secrets : ne pas les afficher dans les captures et ne jamais les committer.
