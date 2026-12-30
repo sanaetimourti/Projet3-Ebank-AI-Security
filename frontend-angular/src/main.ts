@@ -175,10 +175,9 @@ class AppComponent {
 
   async init() {
     try {
-      // Initialize the adapter without an automatic SSO check. The explicit login button
-      // starts the authorization redirect; this avoids a startup check racing with a
-      // user click while the browser is still initializing the Keycloak adapter.
-      this.authenticated = await keycloak.init({pkceMethod:'S256', checkLoginIframe:false});
+      // Keycloak is initialized before Angular is bootstrapped, so the login button
+      // can never call the adapter while initialization is still pending.
+      this.authenticated = !!keycloak.authenticated;
       if (this.authenticated) {
         const parsed: any = keycloak.tokenParsed || {};
         this.username = parsed['preferred_username'] || 'Utilisateur';
@@ -277,6 +276,27 @@ class AppComponent {
     } catch(e:any) { this.error=e?.error?.message || 'La décision a échoué.'; }
   }
 }
-bootstrapApplication(AppComponent,{providers:[provideHttpClient()]})
-  .then(appRef => appRef.components[0].instance.init())
-  .catch(error => console.error(error));
+async function startApplication() {
+  let keycloakError = '';
+  try {
+    await keycloak.init({
+      onLoad: 'check-sso',
+      pkceMethod: 'S256',
+      checkLoginIframe: false
+    });
+  } catch (error: any) {
+    console.error('Keycloak initialization failed:', error);
+    keycloakError = 'Keycloak ne répond pas. Vérifiez le service sur localhost:8080.';
+  }
+
+  const appRef = await bootstrapApplication(AppComponent, {
+    providers: [provideHttpClient()]
+  });
+  const component = appRef.components[0].instance;
+  if (keycloakError) component.error = keycloakError;
+  await component.init();
+}
+
+startApplication().catch(error => {
+  console.error('E-Bank startup failed:', error);
+});
