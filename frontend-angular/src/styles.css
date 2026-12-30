@@ -1,18 +1,50 @@
-* { box-sizing: border-box; }
-body { margin: 0; font-family: Inter, system-ui, Arial, sans-serif; background: #f3f6fb; color: #172033; }
-.shell { max-width: 900px; margin: 48px auto; padding: 0 20px; }
-header { margin-bottom: 28px; }
-.eyebrow { color: #4169a1; font-size: 12px; letter-spacing: 2px; font-weight: 700; }
-h1 { margin: 10px 0; font-size: clamp(32px, 5vw, 48px); }
-header p, footer { color: #65728a; }
-.chat { background: white; border: 1px solid #e2e8f0; border-radius: 18px; padding: 20px; box-shadow: 0 12px 35px #24344b0c; }
-.messages { min-height: 360px; max-height: 55vh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
-.message { max-width: 80%; padding: 13px 16px; border-radius: 14px; line-height: 1.5; white-space: pre-wrap; }
-.assistant { background: #eef3fa; align-self: flex-start; }
-.user { background: #1f477e; color: white; align-self: flex-end; }
-form { display: flex; gap: 10px; margin-top: 20px; }
-input { flex: 1; min-width: 0; border: 1px solid #d5deea; border-radius: 10px; padding: 14px; font: inherit; }
-button { border: 0; border-radius: 10px; padding: 0 22px; background: #1f477e; color: white; font-weight: 700; cursor: pointer; }
-button:disabled { opacity: .5; cursor: not-allowed; }
-.error { color: #b42318; }
-footer { font-size: 12px; margin-top: 18px; }
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+:root{color-scheme:light;--navy:#101b36;--blue:#315efb;--ink:#18233b;--line:#e7ecf4;--canvas:#f4f7fc}
+html,body{margin:0;min-height:100%;background:var(--canvas);font-family:'DM Sans',Arial,sans-serif;color:var(--ink)}
+body{background:radial-gradient(ellipse at 8% 0%,#e7edff 0,transparent 34%),linear-gradient(180deg,#f7f9fd,#f2f5fb)}
+app-root{display:block;min-height:100vh}
+app-root .shell{max-width:1240px!important;padding:34px clamp(18px,4vw,54px) 48px!important;margin:auto!important}
+app-root .topbar{position:relative;overflow:hidden;background:linear-gradient(115deg,#111d3b,#1b3264 56%,#315efb)!important;color:white;border-radius:25px;padding:32px 36px;margin:0 0 26px;box-shadow:0 20px 55px #1d367026;align-items:center}
+app-root .topbar:after{content:"";position:absolute;width:310px;height:310px;border:1px solid #ffffff20;border-radius:50%;right:8%;top:-205px;box-shadow:0 0 0 35px #ffffff08,0 0 0 70px #ffffff06}
+app-root .topbar>div,app-root .topbar button{position:relative;z-index:1}
+app-root .eyebrow{color:#b9c9ff!important;font-size:11px;letter-spacing:2.2px}
+app-root h1{font:800 clamp(27px,3.4vw,38px)/1.15 'Manrope',sans-serif!important;letter-spacing:-1.1px;color:white;margin:12px 0 8px!important}
+app-root .topbar p{color:#d1dcf8!important;margin:0;font-size:14px}
+app-root h2{font:800 19px 'Manrope',sans-serif!important;letter-spacing:-.35px;color:var(--navy);margin:0 0 18px!important}
+app-root .panel,app-root .welcome{background:white!important;border:1px solid var(--line)!important;border-radius:19px!important;padding:25px!important;margin:16px 0!important;box-shadow:0 8px 30px #263b6009!important}
+app-root .welcome{padding:60px 28px!important;background:linear-gradient(135deg,#fff,#f7f9ff)!important}
+app-root .welcome h2{font-size:27px!important}
+app-root .welcome p{max-width:560px;margin:0 auto 24px;line-height:1.7}
+app-root button{border:0!important;border-radius:10px!important;background:linear-gradient(135deg,#315efb,#2448d8)!important;color:white!important;padding:11px 17px!important;font:700 13px 'DM Sans',sans-serif!important;box-shadow:0 5px 12px #315efb20;transition:transform .16s,box-shadow .16s}
+app-root button:hover{transform:translateY(-1px);box-shadow:0 8px 18px #315efb30}
+app-root button:disabled{opacity:.55;cursor:not-allowed;transform:none}
+app-root button.secondary{background:#edf2ff!important;color:#294ac2!important;box-shadow:none}
+app-root button.danger{background:#fff0f1!important;color:#b52e43!important;box-shadow:none}
+app-root input{border:1px solid #dbe3ef!important;border-radius:10px!important;padding:12px 13px!important;background:#fbfcff!important;color:var(--ink)!important;outline:none}
+app-root input:focus{border-color:#7390ff!important;box-shadow:0 0 0 3px #315efb18}
+app-root label{font-size:12px!important;color:#586780!important;font-weight:700!important}
+app-root .section-title{margin-bottom:6px}
+app-root .section-title h2{margin-bottom:0!important}
+app-root .credit{border-top:1px solid #edf1f7!important;padding:17px 0!important}
+app-root .credit strong{font:700 14px 'Manrope',sans-serif;color:#233352}
+app-root .credit span{font-size:12px!important}
+app-root .status{border-radius:8px!important;padding:7px 10px!important;background:#fff5dd!important;color:#99610b!important;font-size:11px!important}
+app-root .status.accepted{background:#e5f7ef!important;color:#14734f!important}
+app-root .status.rejected{background:#fff0f1!important;color:#b52e43!important}
+app-root .stats div{background:linear-gradient(145deg,#f8faff,#eef3ff)!important;border:1px solid #e5ebfa}
+app-root .stats strong{font:800 27px 'Manrope',sans-serif!important;color:#315efb!important}
+app-root .stats span{font-size:12px!important;font-weight:600}
+app-root .notice{padding:15px 12px!important;border-bottom:1px solid #edf1f7!important;color:#40516d;font-size:13px}
+app-root .notice small{color:#91a0b6!important}
+app-root .muted{color:#8491a7!important;line-height:1.6}
+app-root .success{background:#eaf8f1;color:#13764f!important;padding:12px 14px;border-radius:10px;font-size:13px}
+app-root .error{background:#fff0f1!important;color:#a82e42!important;border:1px solid #ffdadd;padding:13px 15px!important;border-radius:11px;font-size:13px}
+app-root .chat-log{background:#f8faff;border:1px solid #edf1f8;border-radius:14px;padding:15px}
+app-root .chat-message{border:1px solid #e8edf6;background:white!important;border-radius:13px!important;padding:14px 16px!important;box-shadow:0 3px 12px #263b6007}
+app-root .chat-message.user{background:#eaf0ff!important;border-color:#dce5ff}
+app-root .chat-message strong{font-size:12px;color:#3154c7}
+app-root .chat-message p{font-size:13px;line-height:1.65}
+app-root .chat-form{align-items:stretch!important}
+app-root .chat-form input{flex:1}
+app-root footer{color:#9aa6b9!important;padding-top:12px}
+@media(max-width:700px){app-root .shell{padding:16px 12px 32px!important}app-root .topbar{padding:25px 22px!important;border-radius:19px!important}app-root .panel{padding:18px!important}app-root .stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}app-root .chat-form{flex-direction:column;align-items:stretch!important}app-root .chat-form button{width:100%}}
