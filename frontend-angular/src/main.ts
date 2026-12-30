@@ -1,6 +1,6 @@
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideHttpClient, HttpClient, HttpHeaders } from '@angular/common/http';
-import { Component, inject } from '@angular/core';
+import { Component, inject, NgZone } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import Keycloak from 'keycloak-js';
@@ -165,6 +165,7 @@ const API = 'http://localhost:8880';
 })
 class AppComponent {
   private http = inject(HttpClient);
+  private zone = inject(NgZone);
   authenticated = false;
   username = '';
   isClient = false;
@@ -188,17 +189,40 @@ class AppComponent {
 
   async init() {
     try {
-      this.authenticated = await keycloak.init({onLoad:'check-sso', pkceMethod:'S256', checkLoginIframe:false});
-      if (this.authenticated) {
-        const parsed: any = keycloak.tokenParsed || {};
-        this.username = parsed['preferred_username'] || 'Utilisateur';
-        const roles: string[] = parsed['realm_access']?.['roles'] || [];
-        this.isClient = roles.includes('CLIENT');
-        this.isAdvisor = roles.includes('CONSEILLER');
-        if (this.isClient) { await this.loadMine(); await this.loadNotifications(); }
+      // Keycloak peut terminer son callback OAuth hors de la zone Angular.
+      // Réintégrer explicitement les changements d'état dans NgZone garantit
+      // le rafraîchissement de l'interface après le retour de connexion.
+      const authenticated = await keycloak.init({
+        onLoad: 'check-sso',
+        pkceMethod: 'S256',
+        checkLoginIframe: false
+      });
+
+      this.zone.run(() => {
+        this.authenticated = authenticated;
+        if (authenticated) {
+          const parsed: any = keycloak.tokenParsed || {};
+          this.username = parsed['preferred_username'] || 'Utilisateur';
+          const roles: string[] = parsed['realm_access']?.['roles'] || [];
+          this.isClient = roles.includes('CLIENT');
+          this.isAdvisor = roles.includes('CONSEILLER');
+        }
+      });
+
+      if (authenticated) {
+        if (this.isClient) {
+          await this.loadMine();
+          await this.loadNotifications();
+        }
         if (this.isAdvisor) await this.loadAdvisor();
       }
-    } catch { this.error = 'Keycloak est indisponible. Vérifiez le conteneur et le realm ebank.'; }
+    } catch (e) {
+      console.error('Échec de l’initialisation Keycloak:', e);
+      this.zone.run(() => {
+        this.authenticated = false;
+        this.error = 'Keycloak est indisponible ou le retour de connexion a échoué. Vérifiez la console et le realm ebank.';
+      });
+    }
   }
   login() { keycloak.login(); }
   logout() { keycloak.logout({redirectUri: window.location.origin}); }
