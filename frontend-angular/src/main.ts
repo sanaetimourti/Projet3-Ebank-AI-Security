@@ -1,3 +1,4 @@
+import { ChangeDetectorRef as ChatCDR, inject as chatInject } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideHttpClient, HttpClient, HttpHeaders } from '@angular/common/http';
 import { Component, inject } from '@angular/core';
@@ -11,7 +12,7 @@ const keycloak = new Keycloak({
   realm: 'ebank',
   clientId: 'ebank-angular'
 });
-const API = 'http://localhost:8880';
+const API = 'http://localhost:18880';
 
 @Component({
   selector: 'app-root',
@@ -164,7 +165,7 @@ class AppComponent {
 
   async init() {
     try {
-      this.authenticated = await keycloak.init({onLoad:'check-sso', pkceMethod:'S256', checkLoginIframe:false});
+      this.authenticated = !!keycloak.authenticated;
       if (this.authenticated) {
         const parsed: any = keycloak.tokenParsed || {};
         this.username = parsed['preferred_username'] || 'Utilisateur';
@@ -185,6 +186,7 @@ class AppComponent {
       ? this.http.get<T>(API+url,{headers:this.headers()})
       : this.http.post<T>(API+url,body,{headers:this.headers()}));
   }
+  private readonly chatCdr = chatInject(ChatCDR);
   async askAssistant() {
     if (this.chatBusy || !this.question.trim()) return;
     this.chatBusy = true; this.chatError = ''; this.answer = ''; this.sources = [];
@@ -194,7 +196,7 @@ class AppComponent {
       this.sources = result.sources || [];
     } catch(e:any) {
       this.chatError = 'Assistant indisponible (HTTP ' + (e?.status || 0) + '). Vérifiez AI Agent et Ollama.';
-    } finally { this.chatBusy = false; }
+    } finally { this.chatBusy = false; this.chatCdr.detectChanges(); }
   }
   async generateTelegramCode() {
     this.error=''; this.telegramCode='';
@@ -236,6 +238,19 @@ class AppComponent {
     } catch(e:any) { this.error=e?.error?.message || 'La dÃ©cision a Ã©chouÃ©.'; }
   }
 }
-bootstrapApplication(AppComponent,{providers:[provideHttpClient()]})
-  .then(appRef => appRef.components[0].instance.init())
-  .catch(error => console.error(error));
+
+keycloak.init({
+  onLoad: 'check-sso',
+  pkceMethod: 'S256',
+  checkLoginIframe: false,
+  redirectUri: 'http://localhost:4200/'
+}).then(authenticated => {
+  console.info('Keycloak authenticated:', authenticated);
+  return bootstrapApplication(AppComponent, {
+    providers: [provideHttpClient()]
+  });
+}).then(appRef => {
+  const task = appRef.components[0].instance.init();
+  appRef.tick();
+  return task.finally(() => appRef.tick());
+}).catch(error => console.error('Keycloak initialization:', error));

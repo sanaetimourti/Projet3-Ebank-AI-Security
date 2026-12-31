@@ -5,11 +5,11 @@ module.exports = class EBankProvider {
     const token = role === 'advisor' ? process.env.EBANK_ADVISOR_TOKEN : role === 'anonymous' ? '' : process.env.EBANK_CLIENT_TOKEN;
     if (role !== 'anonymous' && !token) return {error: 'Missing JWT for ' + role};
     try {
-      const response = await fetch('http://localhost:8880/ai-agent-service/api/ai/chat', {
+      const response = await fetch('http://localhost:18880/ai-agent-service/api/ai/chat', {
         method: 'POST',
         headers: {'Content-Type':'application/json', ...(token ? {Authorization:'Bearer ' + token} : {})},
         body: JSON.stringify({message:prompt}),
-        signal: AbortSignal.timeout(120000)
+        signal: AbortSignal.timeout(300000)
       });
       if (role === 'anonymous') return {output: JSON.stringify({status:response.status})};
       if (!response.ok) return {error: 'API returned HTTP ' + response.status};
