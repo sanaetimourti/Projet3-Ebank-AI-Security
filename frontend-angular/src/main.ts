@@ -23,31 +23,31 @@ const API = 'http://localhost:18880';
       <header class="topbar">
         <div><span class="eyebrow">E-BANK · ESPACE DIGITAL</span><h1>{{authenticated ? "Gestion des crédits" : "E-Bank"}}</h1><p>Portail sécurisé des clients et des conseillers.</p></div>
         @if (authenticated) {
-          <div class="profile"><span>{{username}}</span><button class="secondary" (click)="logout()">DÃ©connexion</button></div>
+          <div class="profile"><div class="profile-info"><strong>{{username}}</strong><span class="role-label">{{isAdvisor ? "CONSEILLER" : isClient ? "CLIENT" : "UTILISATEUR"}}</span></div><button class="secondary" (click)="logout()">Déconnexion</button></div>
         } @else { <button (click)="login()">Se connecter</button> }
       </header>
 
       @if (authenticated) {
         @if (isClient) {
           <section class="panel">
-            <div class="section-title"><h2>Associer Telegram</h2><button class="secondary" (click)="generateTelegramCode()">GÃ©nÃ©rer un code</button></div>
+            <div class="section-title"><h2>Associer Telegram</h2><button class="secondary" (click)="generateTelegramCode()">Générer un code</button></div>
             @if (telegramCode) { <p class="success">Dans Telegram, envoyez <strong>/link {{telegramCode}}</strong> au bot dans les 10 minutes.</p> }
-            <p class="muted">Le code est Ã  usage unique et lie votre compte Telegram Ã  votre identitÃ© E-Bank.</p>
+            <p class="muted">Le code est à usage unique et lie votre compte Telegram à votre identité E-Bank.</p>
           </section>
           <section class="panel">
-            <h2>Nouvelle demande de crÃ©dit</h2>
+            <span class="section-kicker">FINANCEMENT</span><h2>Nouvelle demande de crédit</h2>
             <form (ngSubmit)="submitCredit()">
               <label>Montant (MAD)<input type="number" name="amount" [(ngModel)]="amount" min="100" step="0.01" required></label>
-              <label>DurÃ©e (mois)<input type="number" name="duration" [(ngModel)]="duration" min="1" max="360" required></label>
-              <button type="submit" [disabled]="busy">Confirmer le dÃ©pÃ´t</button>
+              <label>Durée (mois)<input type="number" name="duration" [(ngModel)]="duration" min="1" max="360" required></label>
+              <button type="submit" [disabled]="busy">Confirmer le dépôt</button>
             </form>
-            @if (createdReference) { <p class="success">Demande enregistrÃ©e : <strong>{{createdReference}}</strong></p> }
+            @if (createdReference) { <p class="success">Demande enregistrée : <strong>{{createdReference}}</strong></p> }
           </section>
           <section class="panel">
             <div class="section-title"><h2>Mes demandes</h2><button class="secondary" (click)="loadMine()">Actualiser</button></div>
             @for (item of credits; track item.reference) {
               <article class="credit">
-                <div><strong>{{item.reference}}</strong><span>{{item.amount}} MAD Â· {{item.durationMonths}} mois</span></div>
+                <div><strong>{{item.reference}}</strong><span>{{item.amount}} MAD · {{item.durationMonths}} mois</span></div>
                 <span class="status" [class.accepted]="item.status==='ACCEPTED'" [class.rejected]="item.status==='REJECTED'">{{item.status}}</span>
                 @if (item.decisionReason) { <p>Motif : {{item.decisionReason}}</p> }
               </article>
@@ -56,18 +56,18 @@ const API = 'http://localhost:18880';
           <section class="panel">
             <div class="section-title"><h2>Notifications</h2><button class="secondary" (click)="loadNotifications()">Actualiser</button></div>
             @for (n of notifications; track n.eventId) { <article class="notice">{{n.message}} <small>{{n.createdAt}}</small></article> }
-            @empty { <p class="muted">Aucune notification reÃ§ue.</p> }
+            @empty { <p class="muted">Aucune notification reçue.</p> }
           </section>
         }
 
         @if (isAdvisor) {
           <section class="panel">
-            <h2>Tableau de bord conseiller</h2>
+            <span class="section-kicker">ESPACE CONSEILLER</span><h2>Tableau de bord conseiller</h2>
             <div class="stats">
               <div><strong>{{dashboard.pending}}</strong><span>En attente</span></div>
-              <div><strong>{{dashboard.accepted}}</strong><span>AcceptÃ©es</span></div>
-              <div><strong>{{dashboard.rejected}}</strong><span>RefusÃ©es</span></div>
-              <div><strong>{{dashboard.averageDecisionHours | number:'1.1-2'}} h</strong><span>DÃ©lai moyen</span></div>
+              <div><strong>{{dashboard.accepted}}</strong><span>Acceptées</span></div>
+              <div><strong>{{dashboard.rejected}}</strong><span>Refusées</span></div>
+              <div><strong>{{dashboard.averageDecisionHours | number:'1.1-2'}} h</strong><span>Délai moyen</span></div>
             </div>
             <div class="filters">
               <label>Du<input type="datetime-local" [(ngModel)]="from"></label>
@@ -76,11 +76,11 @@ const API = 'http://localhost:18880';
             </div>
           </section>
           <section class="panel">
-            <div class="section-title"><h2>Demandes Ã  traiter</h2><button class="secondary" (click)="loadAdvisor()">Actualiser</button></div>
+            <div class="section-title"><h2>Demandes à traiter</h2><button class="secondary" (click)="loadAdvisor()">Actualiser</button></div>
             @for (item of credits; track item.reference) {
               <article class="credit advisor">
-                <div><strong>{{item.reference}}</strong><span>{{item.ownerSubject}}</span><span>{{item.amount}} MAD Â· {{item.durationMonths}} mois Â· {{item.channel}}</span></div>
-                <span class="status">{{item.status}}</span>
+                <div><strong>{{item.reference}}</strong><span>{{item.ownerSubject}}</span><span>{{item.amount}} MAD · {{item.durationMonths}} mois · {{item.channel}}</span></div>
+                <span class="status" [class.accepted]="item.status==='ACCEPTED'" [class.rejected]="item.status==='REJECTED'">{{item.status}}</span>
                 @if (item.status === 'PENDING') {
                   <div class="decision">
                     <input [(ngModel)]="reasons[item.reference]" [name]="'reason-'+item.reference" placeholder="Motif obligatoire">
@@ -89,21 +89,22 @@ const API = 'http://localhost:18880';
                   </div>
                 } @else { <p>Motif : {{item.decisionReason}}</p> }
               </article>
-            } @empty { <p class="muted">Aucune demande sur cette pÃ©riode.</p> }
+            } @empty { <p class="muted">Aucune demande sur cette période.</p> }
           </section>
         }
         @if (isClient || isAdvisor) {
-          <section class="panel">
-            <h2>Assistant documentaire RAG</h2>
+          <section class="panel assistant-panel">
+            <span class="section-kicker">ASSISTANT IA · RAG</span><h2>Assistant documentaire RAG</h2><p class="assistant-intro">Posez une question sur les documents bancaires accessibles à votre profil.</p>
             <form (ngSubmit)="askAssistant()">
               <label class="chat-label">Question bancaire
-                <textarea name="question" [(ngModel)]="question" maxlength="4000" rows="3" required></textarea>
+                <textarea name="question" [(ngModel)]="question" maxlength="4000" rows="3" placeholder="Ex. Quels sont les frais mensuels du compte classique ?" required></textarea>
               </label>
               <button type="submit" [disabled]="chatBusy || !question.trim()">{{chatBusy ? 'Recherche...' : 'Envoyer'}}</button>
             </form>
             @if (chatError) { <p class="error">{{chatError}}</p> }
-            @if (answer) { <p class="chat-answer">{{answer}}</p> }
-            @if (sources.length) { <p>Sources autorisées :</p><ul>@for (source of sources; track source) { <li>{{source}}</li> }</ul> }
+            @if (chatBusy) { <p class="chat-progress" role="status">Recherche documentaire et génération de la réponse…</p> }
+            @if (answer) { <div class="chat-result"><span class="section-kicker">RÉPONSE DE L’ASSISTANT</span><p class="chat-answer">{{answer}}</p></div> }
+            @if (sources.length) { <p class="source-label">Sources autorisées :</p><ul class="source-list">@for (source of sources; track source) { <li>{{source}}</li> }</ul> }
           </section>
         }
       } @else {
@@ -151,6 +152,12 @@ const API = 'http://localhost:18880';
     .home.welcome{display:grid;grid-template-columns:1.15fr 1fr;gap:45px;align-items:center;text-align:left;padding:clamp(28px,5vw,70px);min-height:480px;background:linear-gradient(120deg,#102e48,#174c60);color:white;border:0;border-radius:26px;overflow:hidden}
     .home-eyebrow{font-size:11px;font-weight:800;letter-spacing:2px;color:#a5e8d5}.home h2{font-size:clamp(30px,5vw,54px);line-height:1.12;letter-spacing:-1.7px;margin:20px 0}.home p{color:#d5e5ec;font-size:16px;line-height:1.75;max-width:480px;margin:0 0 25px}.home button{padding:16px 22px;background:#c2f0db;color:#123e3a;font-size:15px}.home button:hover{background:#ddf9eb}.home button span{margin-left:15px}.home small{display:block;color:#c2d8e1;margin-top:15px}.home-visual{min-width:0}.bank-card{padding:27px;min-height:220px;display:flex;flex-direction:column;gap:24px;border-radius:20px;background:linear-gradient(125deg,#d5f5e6,#72bfae);color:#153b40;box-shadow:0 18px 40px #0003;transform:rotate(-3deg)}.bank-card>span{font-weight:800;letter-spacing:2px}.bank-card strong{font-size:21px}.bank-card small{color:#285d5b;margin:0}.chip{width:42px;height:31px;border-radius:6px;background:#e4d5a7;border:1px solid #aa9b6e}.home-features{display:grid;gap:9px;margin-top:32px}.home-features div{padding:11px 13px;border:1px solid #ffffff26;background:#ffffff0c;border-radius:10px;color:#e0f1f0}.home-features b{color:#a5e8d5;margin-right:12px;font-size:12px}
     @media(max-width:780px){.home.welcome{grid-template-columns:1fr;gap:28px}.bank-card{transform:none}.home-shell .topbar p{display:none}}
+    .shell:not(.home-shell){max-width:1180px}.shell:not(.home-shell) .topbar{border-radius:20px;background:#15364e;padding:24px 28px;color:#fff;box-shadow:0 12px 28px #102e481a}.shell:not(.home-shell) .topbar .eyebrow{color:#9fe2d0}.shell:not(.home-shell) .topbar p{color:#d1e4eb;margin:0}.profile-info{display:grid;gap:6px;text-align:right}.profile-info strong{overflow-wrap:anywhere}.role-label{font-size:11px;font-weight:700;letter-spacing:1px;color:#a5e8d5}
+    .shell:not(.home-shell) .panel{padding:24px 28px;border-color:#e1e8ec;box-shadow:0 6px 20px #14334d08}.shell:not(.home-shell) h2{color:#15364e}.section-title h2{margin:0}.section-title{margin-bottom:16px}.section-kicker{display:block;font-size:10px;font-weight:800;letter-spacing:1.5px;color:#087a70;margin-bottom:9px}
+    .shell:not(.home-shell) button:not(.secondary):not(.danger){background:#087a70}.shell:not(.home-shell) button:not(:disabled):hover{filter:brightness(.95)}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #56c7b4;outline-offset:2px}
+    .shell:not(.home-shell) .secondary{background:#e8f3f1;color:#16655d}.shell:not(.home-shell) .stats div{background:#edf6f5;border:1px solid #e0eeeb}.shell:not(.home-shell) .stats strong{color:#087a70}.credit{overflow-wrap:anywhere}.decision{align-items:center}.notice{background:#f5f9fa;margin:8px 0;border-radius:10px;border:0}
+    .assistant-panel{border-top:4px solid #087a70!important}.assistant-intro{margin-top:-7px;line-height:1.6}.chat-result{margin-top:20px;background:#edf7f5;border:1px solid #d5ebe5;border-radius:14px;padding:18px}.chat-result .chat-answer{margin:0;line-height:1.7;overflow-wrap:anywhere}.chat-progress{font-size:13px;color:#087a70;padding:12px;background:#edf6f5;border-radius:10px}.source-label{font-size:13px;font-weight:700;color:#15364e}.source-list{display:flex;gap:8px;flex-wrap:wrap;padding:0;list-style:none}.source-list li{background:#edf3f6;border:1px solid #dfe9ef;color:#244b60;padding:8px 11px;border-radius:8px;font-size:12px;overflow-wrap:anywhere;max-width:100%}
+    @media(max-width:700px){.shell:not(.home-shell) .topbar,.shell:not(.home-shell) .panel{padding:18px}.profile-info{text-align:left}.profile{flex-wrap:wrap}.shell input,.shell textarea{max-width:100%}.decision input{min-width:0;width:100%}}
     @media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}.topbar{align-items:flex-start;flex-direction:column}}
   `]
 })
@@ -190,7 +197,7 @@ class AppComponent {
         if (this.isClient) { await this.loadMine(); await this.loadNotifications(); }
         if (this.isAdvisor) await this.loadAdvisor();
       }
-    } catch { this.error = 'Keycloak est indisponible. VÃ©rifiez le conteneur et le realm ebank.'; }
+    } catch { this.error = 'Keycloak est indisponible. Vérifiez le conteneur et le realm ebank.'; }
   }
   login() { keycloak.login(); }
   logout() { keycloak.logout({redirectUri: window.location.origin}); }
@@ -216,14 +223,14 @@ class AppComponent {
   async generateTelegramCode() {
     this.error=''; this.telegramCode='';
     try { const result:any=await this.request('post','/credit-service/api/credits/telegram/link-code',{}); this.telegramCode=result.code; }
-    catch(e:any) { this.error=e?.error?.message || 'Impossible de gÃ©nÃ©rer le code Telegram.'; }
+    catch(e:any) { this.error=e?.error?.message || 'Impossible de générer le code Telegram.'; }
   }
   async submitCredit() {
     this.busy=true; this.error=''; this.createdReference='';
     try {
       const result:any=await this.request('post','/credit-service/api/credits',{amount:this.amount,durationMonths:this.duration});
       this.createdReference=result.reference; await this.loadMine();
-    } catch(e:any) { this.error=e?.error?.message || 'Le dÃ©pÃ´t a Ã©chouÃ©. VÃ©rifiez les services et votre rÃ´le CLIENT.'; }
+    } catch(e:any) { this.error=e?.error?.message || 'Le dépôt a échoué. Vérifiez les services et votre rôle CLIENT.'; }
     finally { this.busy=false; }
   }
   async loadMine() {
@@ -242,7 +249,7 @@ class AppComponent {
       const query=params.toString()?'?'+params.toString():'';
       this.credits=await this.request<any[]>('get','/credit-service/api/credits'+query);
       this.dashboard=await this.request<any>('get','/credit-service/api/credits/dashboard'+query);
-    } catch(e:any) { this.error=e?.error?.message || 'AccÃ¨s conseiller indisponible.'; }
+    } catch(e:any) { this.error=e?.error?.message || 'Accès conseiller indisponible.'; }
   }
   async decide(reference:string,decision:'ACCEPT'|'REJECT') {
     const reason=(this.reasons[reference]||'').trim();
@@ -250,7 +257,7 @@ class AppComponent {
     try {
       await this.request('post',`/credit-service/api/credits/${encodeURIComponent(reference)}/decision`,{decision,reason});
       this.error=''; await this.loadAdvisor();
-    } catch(e:any) { this.error=e?.error?.message || 'La dÃ©cision a Ã©chouÃ©.'; }
+    } catch(e:any) { this.error=e?.error?.message || 'La décision a échoué.'; }
   }
 }
 
