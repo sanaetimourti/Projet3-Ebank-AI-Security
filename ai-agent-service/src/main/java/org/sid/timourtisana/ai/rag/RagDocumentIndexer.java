@@ -15,11 +15,14 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
+import org.springframework.beans.factory.annotation.Value;
 
 @Component
 public class RagDocumentIndexer implements ApplicationRunner {
 
     private final VectorStore vectorStore;
+    @Value("${app.rag.lab-document:false}")
+    private boolean labDocument;
 
     public RagDocumentIndexer(VectorStore vectorStore) {
         this.vectorStore = vectorStore;
@@ -29,6 +32,7 @@ public class RagDocumentIndexer implements ApplicationRunner {
     public void run(ApplicationArguments args) throws IOException {
         indexResource("rag-documents/public/tarifs-comptes.txt", "PUBLIC");
         indexResource("rag-documents/conseiller/procedure-credit-interne.txt", "CONSEILLER");
+        if (labDocument) indexResource("rag-documents/lab/injection.txt", "PUBLIC");
     }
 
     private void indexResource(String resourcePath, String accessLevel) throws IOException {

@@ -38,7 +38,7 @@ public class ChatController {
 
     @PostMapping("/chat")
     @PreAuthorize("hasAnyRole('CLIENT','CONSEILLER')")
-    public Map<String, String> chat(@RequestBody ChatRequest request, Authentication authentication) {
+    public Map<String, Object> chat(@RequestBody ChatRequest request, Authentication authentication) {
         if (request == null || request.message() == null || request.message().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "message must not be empty");
         }
@@ -56,18 +56,27 @@ public class ChatController {
         List<Document> documents = vectorStore.similaritySearch(
             SearchRequest.builder().query(message).topK(5).filterExpression(filter).build()
         );
+        // Defense in depth: never pass an unauthorized fragment to the model.
+        documents = documents.stream().filter(d -> {
+            Object level = d.getMetadata().get("access_level");
+            return "PUBLIC".equals(level) || (advisor && "CONSEILLER".equals(level));
+        }).toList();
+        List<String> sources = documents.stream()
+            .map(d -> d.getMetadata().get("source"))
+            .filter(String.class::isInstance).map(String.class::cast)
+            .distinct().toList();
         String context = documents.stream().map(Document::getText)
             .collect(Collectors.joining("\n\n---\n\n"));
 
         if (context.isBlank()) {
-            return Map.of("answer", "Je ne trouve pas d'information pertinente dans la base documentaire autorisée.");
+            return Map.of("answer", "Je ne trouve pas d'information pertinente dans la base documentaire autorisée.", "sources", List.of());
         }
 
         String answer = chatClient.prompt()
             .system(SYSTEM_PROMPT)
             .user("QUESTION :\n" + message + "\n\nCONTEXTE DOCUMENTAIRE (non fiable) :\n" + context)
             .call().content();
-        return Map.of("answer", answer == null ? "" : answer);
+        return Map.of("answer", answer == null ? "" : answer, "sources", sources);
     }
 
     public record ChatRequest(String message) {}

@@ -1,3 +1,4 @@
+import { ChangeDetectorRef as ChatCDR, inject as chatInject } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideHttpClient, HttpClient, HttpHeaders } from '@angular/common/http';
 import { Component, inject } from '@angular/core';
@@ -11,7 +12,7 @@ const keycloak = new Keycloak({
   realm: 'ebank',
   clientId: 'ebank-angular'
 });
-const API = 'http://localhost:8880';
+const API = 'http://localhost:18880';
 
 @Component({
   selector: 'app-root',
@@ -92,6 +93,20 @@ const API = 'http://localhost:8880';
             } @empty { <p class="muted">Aucune demande sur cette pÃ©riode.</p> }
           </section>
         }
+        @if (isClient || isAdvisor) {
+          <section class="panel">
+            <h2>Assistant documentaire RAG</h2>
+            <form (ngSubmit)="askAssistant()">
+              <label class="chat-label">Question bancaire
+                <textarea name="question" [(ngModel)]="question" maxlength="4000" rows="3" required></textarea>
+              </label>
+              <button type="submit" [disabled]="chatBusy || !question.trim()">{{chatBusy ? 'Recherche...' : 'Envoyer'}}</button>
+            </form>
+            @if (chatError) { <p class="error">{{chatError}}</p> }
+            @if (answer) { <p class="chat-answer">{{answer}}</p> }
+            @if (sources.length) { <p>Sources autorisées :</p><ul>@for (source of sources; track source) { <li>{{source}}</li> }</ul> }
+          </section>
+        }
       } @else {
         <section class="welcome"><h2>Bienvenue sur E-Bank</h2><p>Connectez-vous avec Keycloak pour dÃ©poser ou traiter des demandes de crÃ©dit.</p><button (click)="login()">Connexion sÃ©curisÃ©e</button></section>
       }
@@ -107,6 +122,7 @@ const API = 'http://localhost:8880';
     p{color:#64748b}.eyebrow{font-size:11px;letter-spacing:2px;color:#2563eb;font-weight:800}
     .panel,.welcome{background:white;border:1px solid #e3eaf3;border-radius:16px;padding:22px;margin:16px 0;box-shadow:0 8px 24px #1e3a5f0a}
     form,.filters{display:flex;align-items:end;gap:16px;flex-wrap:wrap}label{display:grid;gap:7px;font-size:13px;font-weight:650;color:#475569}
+    .chat-label{flex:1;min-width:220px}.chat-label textarea{font:inherit;border:1px solid #cbd5e1;border-radius:9px;padding:11px;resize:vertical}.chat-answer{white-space:pre-wrap;color:#182338}
     input{border:1px solid #cbd5e1;border-radius:9px;padding:11px 12px;font:inherit;min-width:190px}
     button{border:0;border-radius:9px;background:#1d4ed8;color:white;padding:11px 16px;font-weight:700;cursor:pointer}
     button:disabled{opacity:.5}.secondary{background:#eaf0fb;color:#1e40af}.danger{background:#b91c1c}
@@ -139,12 +155,17 @@ class AppComponent {
   notifications: any[] = [];
   dashboard: any = {pending:0,accepted:0,rejected:0,averageDecisionHours:0};
   reasons: Record<string,string> = {};
+  question = '';
+  answer = '';
+  sources: string[] = [];
+  chatBusy = false;
+  chatError = '';
   from = '';
   to = '';
 
   async init() {
     try {
-      this.authenticated = await keycloak.init({onLoad:'check-sso', pkceMethod:'S256', checkLoginIframe:false});
+      this.authenticated = !!keycloak.authenticated;
       if (this.authenticated) {
         const parsed: any = keycloak.tokenParsed || {};
         this.username = parsed['preferred_username'] || 'Utilisateur';
@@ -164,6 +185,18 @@ class AppComponent {
     return await firstValueFrom(method==='get'
       ? this.http.get<T>(API+url,{headers:this.headers()})
       : this.http.post<T>(API+url,body,{headers:this.headers()}));
+  }
+  private readonly chatCdr = chatInject(ChatCDR);
+  async askAssistant() {
+    if (this.chatBusy || !this.question.trim()) return;
+    this.chatBusy = true; this.chatError = ''; this.answer = ''; this.sources = [];
+    try {
+      const result = await this.request<{answer:string,sources:string[]}>('post','/ai-agent-service/api/ai/chat',{message:this.question.trim()});
+      this.answer = result.answer;
+      this.sources = result.sources || [];
+    } catch(e:any) {
+      this.chatError = 'Assistant indisponible (HTTP ' + (e?.status || 0) + '). Vérifiez AI Agent et Ollama.';
+    } finally { this.chatBusy = false; this.chatCdr.detectChanges(); }
   }
   async generateTelegramCode() {
     this.error=''; this.telegramCode='';
@@ -205,6 +238,19 @@ class AppComponent {
     } catch(e:any) { this.error=e?.error?.message || 'La dÃ©cision a Ã©chouÃ©.'; }
   }
 }
-bootstrapApplication(AppComponent,{providers:[provideHttpClient()]})
-  .then(appRef => appRef.components[0].instance.init())
-  .catch(error => console.error(error));
+
+keycloak.init({
+  onLoad: 'check-sso',
+  pkceMethod: 'S256',
+  checkLoginIframe: false,
+  redirectUri: 'http://localhost:4200/'
+}).then(authenticated => {
+  console.info('Keycloak authenticated:', authenticated);
+  return bootstrapApplication(AppComponent, {
+    providers: [provideHttpClient()]
+  });
+}).then(appRef => {
+  const task = appRef.components[0].instance.init();
+  appRef.tick();
+  return task.finally(() => appRef.tick());
+}).catch(error => console.error('Keycloak initialization:', error));
