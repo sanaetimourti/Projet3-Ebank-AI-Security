@@ -452,7 +452,7 @@
     ],
     "env": {},
     "outputPath": [
-      "C:\\Users\\Octinz\\Desktop\\Projet3-Ebank-AI-Security\\red-team\\results-avant-protection.json"
+      "results-avant-protection.json"
     ],
     "extensions": [],
     "metadata": {},
@@ -465,7 +465,7 @@
       "options": {},
       "metadata": {}
     },
-    "basePath": "C:\\Users\\Octinz\\AppData\\Local\\Temp\\ebank-reference-db01621150\\red-team"
+    "basePath": "<laboratoire-local>/red-team"
   },
   "shareableUrl": null,
   "metadata": {
