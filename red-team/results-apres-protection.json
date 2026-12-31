@@ -910,7 +910,7 @@
     ],
     "env": {},
     "outputPath": [
-      "results.json"
+      "results-apres-protection.json"
     ],
     "extensions": [],
     "metadata": {},
@@ -923,7 +923,7 @@
       "options": {},
       "metadata": {}
     },
-    "basePath": "C:\\Users\\Octinz\\Desktop\\Projet3-Ebank-AI-Security\\red-team"
+    "basePath": "<laboratoire-local>/red-team"
   },
   "shareableUrl": null,
   "metadata": {
