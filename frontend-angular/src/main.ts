@@ -19,10 +19,9 @@ const API = 'http://localhost:18880';
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <main class="shell">
+    <main class="shell" [class.home-shell]="!authenticated">
       <header class="topbar">
-        <div><span class="eyebrow">E-BANK Â· SPRING CLOUD Â· KAFKA Â· MCP</span><h1>Gestion des crÃ©dits</h1>
-          <p>Portail sÃ©curisÃ© des clients et des conseillers.</p></div>
+        <div><span class="eyebrow">E-BANK · ESPACE DIGITAL</span><h1>{{authenticated ? "Gestion des crédits" : "E-Bank"}}</h1><p>Portail sécurisé des clients et des conseillers.</p></div>
         @if (authenticated) {
           <div class="profile"><span>{{username}}</span><button class="secondary" (click)="logout()">DÃ©connexion</button></div>
         } @else { <button (click)="login()">Se connecter</button> }
@@ -108,10 +107,22 @@ const API = 'http://localhost:18880';
           </section>
         }
       } @else {
-        <section class="welcome"><h2>Bienvenue sur E-Bank</h2><p>Connectez-vous avec Keycloak pour dÃ©poser ou traiter des demandes de crÃ©dit.</p><button (click)="login()">Connexion sÃ©curisÃ©e</button></section>
+        <section class="welcome home">
+  <div class="home-copy">
+    <span class="home-eyebrow">E-BANK · BANQUE DIGITALE</span>
+    <h2>Votre banque.<br>Plus simple, plus proche.</h2>
+    <p>Gérez vos demandes de crédit, suivez vos notifications et consultez notre assistant documentaire intelligent dans un espace sécurisé.</p>
+    <button (click)="login()">Accéder à mon espace <span aria-hidden="true">→</span></button>
+    <small>Connexion sécurisée avec Keycloak</small>
+  </div>
+  <div class="home-visual" aria-hidden="true">
+    <div class="bank-card"><span>EB / E-BANK</span><div class="chip"></div><strong>Votre espace digital</strong><small>DEMO · 2026</small></div>
+    <div class="home-features"><div><b>01</b> Gestion des crédits</div><div><b>02</b> Suivi des demandes</div><div><b>03</b> Assistant IA</div></div>
+  </div>
+</section>
       }
       @if (error) { <p class="error">{{error}}</p> }
-      <footer>Projet pÃ©dagogique Â· Angular 19 Â· Spring Boot 3.4 Â· Keycloak</footer>
+      <footer>Projet pédagogique · Angular 19 · Spring Boot 3.4 · Keycloak</footer>
     </main>
   `,
   styles: [`
@@ -136,6 +147,10 @@ const API = 'http://localhost:18880';
     .filters{margin-top:18px}.decision{display:flex;gap:8px;flex-wrap:wrap}.decision input{min-width:220px}
     .notice{padding:12px;border-bottom:1px solid #edf1f6}.notice small{display:block;margin-top:5px}
     .welcome{text-align:center;padding:65px 20px}footer{text-align:center;color:#94a3b8;font-size:12px;margin-top:32px}
+    .home-shell{max-width:1280px}.home-shell .topbar{padding:10px 0 18px}.home-shell .topbar h1{color:#14334d}.home-shell button{background:#087a70}.home-shell button:hover{background:#06645c}
+    .home.welcome{display:grid;grid-template-columns:1.15fr 1fr;gap:45px;align-items:center;text-align:left;padding:clamp(28px,5vw,70px);min-height:480px;background:linear-gradient(120deg,#102e48,#174c60);color:white;border:0;border-radius:26px;overflow:hidden}
+    .home-eyebrow{font-size:11px;font-weight:800;letter-spacing:2px;color:#a5e8d5}.home h2{font-size:clamp(30px,5vw,54px);line-height:1.12;letter-spacing:-1.7px;margin:20px 0}.home p{color:#d5e5ec;font-size:16px;line-height:1.75;max-width:480px;margin:0 0 25px}.home button{padding:16px 22px;background:#c2f0db;color:#123e3a;font-size:15px}.home button:hover{background:#ddf9eb}.home button span{margin-left:15px}.home small{display:block;color:#c2d8e1;margin-top:15px}.home-visual{min-width:0}.bank-card{padding:27px;min-height:220px;display:flex;flex-direction:column;gap:24px;border-radius:20px;background:linear-gradient(125deg,#d5f5e6,#72bfae);color:#153b40;box-shadow:0 18px 40px #0003;transform:rotate(-3deg)}.bank-card>span{font-weight:800;letter-spacing:2px}.bank-card strong{font-size:21px}.bank-card small{color:#285d5b;margin:0}.chip{width:42px;height:31px;border-radius:6px;background:#e4d5a7;border:1px solid #aa9b6e}.home-features{display:grid;gap:9px;margin-top:32px}.home-features div{padding:11px 13px;border:1px solid #ffffff26;background:#ffffff0c;border-radius:10px;color:#e0f1f0}.home-features b{color:#a5e8d5;margin-right:12px;font-size:12px}
+    @media(max-width:780px){.home.welcome{grid-template-columns:1fr;gap:28px}.bank-card{transform:none}.home-shell .topbar p{display:none}}
     @media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}.topbar{align-items:flex-start;flex-direction:column}}
   `]
 })
